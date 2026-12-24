@@ -2,9 +2,14 @@
 #include <GLFW/glfw3.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-
+/*
+Before the loop, I prepare: points in the VBO, notes in the VAO, image in the texture.
+In the loop, I say "draw", and the shaders do the rest.
+*/
 static unsigned int compile_shader(GLenum type, const char *source);
 static unsigned int load_texture(const char *path);
+static unsigned int create_program(const char *vertex_text, const char *fragment_text);
+static unsigned int create_mesh(const float *vertices, size_t size);
 static const char *vertex_source =
     "#version 330 core\n"
     "layout (location = 0) in vec3 position;\n"
@@ -59,9 +64,6 @@ int main(void)
     {
         return 1;
     }
-    unsigned int vbo = 0;
-    unsigned int vao = 0;
-
     // U : LEFT 0 -> RIGHT 1 V: BOTTOM 0 -> TOP 1
     float vertices[] = {
         -0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,  // top left //last u,v for texturing
@@ -71,46 +73,12 @@ int main(void)
         0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f,  // bottom right
         -0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f  // bottom left 2nd
     };
+    unsigned int square = create_mesh(vertices, sizeof(vertices));
 
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-    // give me a buffer
-    glGenBuffers(1, &vbo);
-
-    // Where im working on
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-    // And we copy the (6rows * 8 floats* 4 byte per float)bytes from vertices to the gpu
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    /*
-        0	this is information number 0: the position
-        3	each point has 3 numbers
-        GL_FLOAT	they're floats
-        GL_FALSE	don't change the values
-        3 * sizeof(float)	jump 12 bytes to get to the next point
-        (void *)0	the first one starts at byte 0
-    */
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-
-    unsigned int vertex = compile_shader(GL_VERTEX_SHADER, vertex_source);
-    unsigned int fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_source);
-    unsigned int program = glCreateProgram();
-    glAttachShader(program, vertex);
-    glAttachShader(program, fragment);
-    glLinkProgram(program);
-    int ok;
-    char log[512];
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    glGetProgramInfoLog(program, 512, NULL, log);
-    if (ok == 0)
+    unsigned int program = create_program(vertex_source, fragment_source);
+    if (program == 0)
     {
-        fprintf(stderr, "%s", log);
+        return 1;
     }
     // the loop
     while (!glfwWindowShouldClose(window))
@@ -118,7 +86,7 @@ int main(void)
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         glUseProgram(program);            // with these shaders
-        glBindVertexArray(vao);           // and these points
+        glBindVertexArray(square);        // and these points
         glDrawArrays(GL_TRIANGLES, 0, 6); // draw!
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -153,9 +121,6 @@ static unsigned int load_texture(const char *path)
 
     stbi_set_flip_vertically_on_load(1);
     // gie me a texture
-    glGenTextures(1, &texture);
-    // Where im working on "It means "from now on, when I say the texture, I mean this one"."
-    glBindTexture(GL_TEXTURE_2D, texture);
     /*
         "../assets/sample_image.png"	you run from build/, so ../ goes up one folder first
         &width, &height	it fills them for you, that's why there's a &
@@ -170,10 +135,67 @@ static unsigned int load_texture(const char *path)
         return 0;
     }
     printf("Width: %d\n Height: %d\n", width, height);
-
+    glGenTextures(1, &texture);
+    // Where im working on "It means "from now on, when I say the texture, I mean this one"."
+    glBindTexture(GL_TEXTURE_2D, texture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     stbi_image_free(pixels);
 
     return texture;
+}
+
+static unsigned int create_program(const char *vertex_text, const char *fragment_text)
+{
+    unsigned int vertex = compile_shader(GL_VERTEX_SHADER, vertex_text);
+    unsigned int fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_text);
+    unsigned int program = glCreateProgram();
+    glAttachShader(program, vertex);
+    glAttachShader(program, fragment);
+    glLinkProgram(program);
+    int ok;
+    char log[512];
+    glGetProgramiv(program, GL_LINK_STATUS, &ok);
+    glGetProgramInfoLog(program, 512, NULL, log);
+    if (ok == 0)
+    {
+        fprintf(stderr, "%s", log);
+        return 0;
+    }
+    glDeleteShader(vertex);
+    glDeleteShader(fragment);
+    return program;
+}
+
+static unsigned int create_mesh(const float *vertices, size_t size)
+{
+    unsigned int vbo = 0;
+    unsigned int vao = 0;
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    // give me a buffer
+    glGenBuffers(1, &vbo);
+
+    // Where im working on
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+
+    // And we copy the (6rows * 8 floats* 4 byte per float)bytes to the gpu
+    glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
+
+    /*
+        0	this is information number 0: the position
+        3	each point has 3 numbers
+        GL_FLOAT	they're floats
+        GL_FALSE	don't change the values
+        8 * sizeof(float)	jump 32 bytes to get to the next point
+        (void *)0	the first one starts at byte 0
+    */
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(6 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+
+    return vao;
 }

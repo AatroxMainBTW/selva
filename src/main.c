@@ -16,15 +16,18 @@ static const char *vertex_source =
     "layout (location = 0) in vec3 position;\n"
     "layout (location = 1) in vec3 corner_color;\n" // under the location = 0 line
     "layout (location = 2) in vec2 texture_s;\n"
+    "uniform mat2 rotation;\n"
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
     "uniform float offset_x;\n"
     "uniform float offset_y;\n"
 
     "void main() {\n"
-    "    gl_Position = vec4(position, 1.0);\n"
+    "    vec2 turned = rotation * position.xy;\n"
+    "    gl_Position = vec4(turned, position.z, 1.0);\n"
     "    gl_Position.x = gl_Position.x + offset_x;\n"
     "    gl_Position.y = gl_Position.y + offset_y;\n"
+
     "    my_color = corner_color;\n" // inside main, under gl_Position
     "    my_texture = texture_s;\n"
     "}\n";
@@ -91,9 +94,16 @@ int main(void)
     int offset_y = glGetUniformLocation(program, "offset_y");
     float horse_x = 0.0f;
     float horse_y = 0.0f;
+    int rotation_location = glGetUniformLocation(program, "rotation");
+
     // the loop
     while (!glfwWindowShouldClose(window))
     {
+        float angle = (float)glfwGetTime();
+        float rotation[] = {
+            cosf(angle), sinf(angle), // tip of the red arrow
+            -sinf(angle), cosf(angle) // tip of the green arrow
+        };
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         glUseProgram(program);     // with these shaders
@@ -138,7 +148,7 @@ int main(void)
         }
         glUniform1f(offset_x, horse_x);
         glUniform1f(offset_y, horse_y);
-
+        glUniformMatrix2fv(rotation_location, 1, GL_FALSE, rotation);
         glDrawArrays(GL_TRIANGLES, 0, 6); // draw!
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -4,7 +4,7 @@
 #include "stb_image.h"
 
 static unsigned int compile_shader(GLenum type, const char *source);
-
+static unsigned int load_texture(const char *path);
 static const char *vertex_source =
     "#version 330 core\n"
     "layout (location = 0) in vec3 position;\n"
@@ -25,7 +25,9 @@ static const char *fragment_source =
     "in vec2 my_texture;\n"
     "uniform sampler2D image;\n"
     "void main() {\n"
-    "    color = texture(image, my_texture);\n"
+    "   vec4 image_col = texture(image, my_texture);\n"
+    "    color = vec4(my_color, 1.0) * image_col;\n"
+
     "}\n";
 
 int main(void)
@@ -52,30 +54,13 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    // Textures
-    int width = 0;
-    int height = 0;
-    int channels = 0;
-
-    stbi_set_flip_vertically_on_load(1);
-
-    /*
-        "../assets/sample_image.png"	you run from build/, so ../ goes up one folder first
-        &width, &height	it fills them for you, that's why there's a &
-        &channels	how many numbers per pixel the file has
-        4	"always give me 4": red, green, blue, opacity
-        unsigned char *	each number is one byte, from 0 to 255
-    */
-    unsigned char *pixels = stbi_load("../assets/sample_image.jpeg", &width, &height, &channels, 4);
-    if (pixels == NULL)
+    unsigned int texture = load_texture("../assets/sample_image.jpeg");
+    if (texture == 0)
     {
-        fprintf(stderr, "Something went wrong when loading a texture\n");
         return 1;
     }
-    printf("Width: %d\n Height: %d\n", width, height);
     unsigned int vbo = 0;
     unsigned int vao = 0;
-    unsigned int texture = 0;
 
     // U : LEFT 0 -> RIGHT 1 V: BOTTOM 0 -> TOP 1
     float vertices[] = {
@@ -91,13 +76,9 @@ int main(void)
     glBindVertexArray(vao);
     // give me a buffer
     glGenBuffers(1, &vbo);
-    // gie me a texture
-    glGenTextures(1, &texture);
 
     // Where im working on
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    // Where im working on "It means "from now on, when I say the texture, I mean this one"."
-    glBindTexture(GL_TEXTURE_2D, texture);
 
     // And we copy the (6rows * 8 floats* 4 byte per float)bytes from vertices to the gpu
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
@@ -116,9 +97,7 @@ int main(void)
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    stbi_image_free(pixels);
+
     unsigned int vertex = compile_shader(GL_VERTEX_SHADER, vertex_source);
     unsigned int fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_source);
     unsigned int program = glCreateProgram();
@@ -162,4 +141,39 @@ static unsigned int compile_shader(GLenum type, const char *source)
         fprintf(stderr, "%s", log);
     }
     return shader;
+}
+
+static unsigned int load_texture(const char *path)
+{
+    // Textures
+    int width = 0;
+    int height = 0;
+    int channels = 0;
+    unsigned int texture = 0;
+
+    stbi_set_flip_vertically_on_load(1);
+    // gie me a texture
+    glGenTextures(1, &texture);
+    // Where im working on "It means "from now on, when I say the texture, I mean this one"."
+    glBindTexture(GL_TEXTURE_2D, texture);
+    /*
+        "../assets/sample_image.png"	you run from build/, so ../ goes up one folder first
+        &width, &height	it fills them for you, that's why there's a &
+        &channels	how many numbers per pixel the file has
+        4	"always give me 4": red, green, blue, opacity
+        unsigned char *	each number is one byte, from 0 to 255
+    */
+    unsigned char *pixels = stbi_load(path, &width, &height, &channels, 4);
+    if (pixels == NULL)
+    {
+        fprintf(stderr, "Something went wrong when loading a texture\n");
+        return 0;
+    }
+    printf("Width: %d\n Height: %d\n", width, height);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    stbi_image_free(pixels);
+
+    return texture;
 }

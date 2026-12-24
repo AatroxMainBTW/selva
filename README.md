@@ -6,14 +6,14 @@ A small 3D engine written from scratch in C and OpenGL, to learn how 3D graphics
 
 ## Status
 
-Just started: opening a window.
+A textured square: an image is loaded from disk, sent to the GPU and drawn with shaders.
 
 ## Roadmap
 
-- [ ] Open a window
-- [ ] First triangle
-- [ ] Shaders and colours
-- [ ] Textures
+- [x] Open a window
+- [x] First triangle
+- [x] Shaders and colours
+- [x] Textures
 - [ ] A cube in 3D
 - [ ] First-person camera
 - [ ] Load a model from an `.obj` file
@@ -25,4 +25,14 @@ Just started: opening a window.
     brew install glfw
     cmake -S . -B build
     cmake --build build
-    ./build/selva
+    cd build
+    ./triangle
+
+Run it from the `build` folder: the image is looked up in `../assets/`.
+
+The image is not in this repository. Put any JPEG at `assets/sample_image.jpeg` before running.
+
+## Libraries
+
+- [GLFW](https://www.glfw.org) for the window
+- [stb_image](https://github.com/nothings/stb) to read images (included in `src/`)

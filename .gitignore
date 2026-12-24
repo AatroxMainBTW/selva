@@ -112,3 +112,6 @@ out/
 .pnp.*
 
 /build
+
+# Images that are not ours to share
+assets/sample_image.jpeg

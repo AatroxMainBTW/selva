@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <GLFW/glfw3.h>
+#include <math.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 /*
@@ -17,8 +18,13 @@ static const char *vertex_source =
     "layout (location = 2) in vec2 texture_s;\n"
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
+    "uniform float offset_x;\n"
+    "uniform float offset_y;\n"
+
     "void main() {\n"
     "    gl_Position = vec4(position, 1.0);\n"
+    "    gl_Position.x = gl_Position.x + offset_x;\n"
+    "    gl_Position.y = gl_Position.y + offset_y;\n"
     "    my_color = corner_color;\n" // inside main, under gl_Position
     "    my_texture = texture_s;\n"
     "}\n";
@@ -80,13 +86,59 @@ int main(void)
     {
         return 1;
     }
+    // gget position of the program
+    int offset_x = glGetUniformLocation(program, "offset_x");
+    int offset_y = glGetUniformLocation(program, "offset_y");
+    float horse_x = 0.0f;
+    float horse_y = 0.0f;
     // the loop
     while (!glfwWindowShouldClose(window))
     {
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        glUseProgram(program);            // with these shaders
-        glBindVertexArray(square);        // and these points
+        glUseProgram(program);     // with these shaders
+        glBindVertexArray(square); // and these points
+        // Send the position to the vertex shader to make it move
+        // sinf(time * speed) * distance
+
+        // glUniform1f(offset_location_x, sinf((float)glfwGetTime() * 5) / 2);
+        // glUniform1f(offset_location_y, cosf((float)glfwGetTime() * 5) / 2);
+
+        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+        {
+            horse_x += 0.02f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+        {
+            horse_x -= 0.02f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+        {
+            horse_y += 0.02f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+        {
+            horse_y -= 0.02f;
+        }
+        if (horse_x > 0.5)
+        {
+            horse_x = 0.5;
+        }
+        else if (horse_x < -0.5)
+        {
+            horse_x = -0.5;
+        }
+        if (horse_y > 0.5)
+        {
+            horse_y = 0.5;
+        }
+        else if (horse_y < -0.5)
+        {
+            horse_y = -0.5;
+        }
+        glUniform1f(offset_x, horse_x);
+        glUniform1f(offset_y, horse_y);
+
         glDrawArrays(GL_TRIANGLES, 0, 6); // draw!
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -26,10 +26,13 @@ static const char *vertex_source =
     "uniform float offset_y;\n"
 
     "void main() {\n"
-    "    vec3 turned = rotation_x * rotation_y * position;\n"
-    "    gl_Position = vec4(turned, 1.0);\n"
+    "    vec3 turned = rotation_y * rotation_x * position;\n"
+    "    float distance = 3.0 - turned.z;\n"
+    "    gl_Position = vec4(turned, distance);\n"
     "    gl_Position.x = gl_Position.x + offset_x;\n"
     "    gl_Position.y = gl_Position.y + offset_y;\n"
+    "    gl_Position.x = gl_Position.x * 2.0;\n"
+    "    gl_Position.y = gl_Position.y * 2.0;\n"
     "    gl_Position.z = -gl_Position.z;\n"
     "    my_color = corner_color;\n" // inside main, under gl_Position
     "    my_texture = texture_s;\n"

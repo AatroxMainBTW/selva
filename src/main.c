@@ -10,7 +10,7 @@ In the loop, I say "draw", and the shaders do the rest.
 static unsigned int compile_shader(GLenum type, const char *source);
 static unsigned int load_texture(const char *path);
 static unsigned int create_program(const char *vertex_text, const char *fragment_text);
-static unsigned int create_mesh(const float *vertices, size_t size);
+static unsigned int create_mesh(const float *vertices, size_t size, const unsigned int *indices, size_t size_indices);
 static float clamp(float *value, float min, float max);
 static float to_radians(float degrees);
 static const char *vertex_source =
@@ -84,7 +84,57 @@ int main(void)
         0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f,  // bottom right
         -0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f  // bottom left 2nd
     };
-    unsigned int square = create_mesh(vertices, sizeof(vertices));
+
+    // clang-format off
+    float cube[] = {
+        //  x      y      z        r       g       b        u      v
+        // Front: red
+         -0.5f,   0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    0.0f,   1.0f, // top left
+         -0.5f,  -0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    0.0f,   0.0f, // bottom left
+          0.5f,   0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    1.0f,   1.0f, // top right
+          0.5f,  -0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    1.0f,   0.0f, // bottom right
+        // Back: green
+         -0.5f,   0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    0.0f,   1.0f, // top left
+         -0.5f,  -0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    0.0f,   0.0f, // bottom left
+          0.5f,   0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    1.0f,   1.0f, // top right
+          0.5f,  -0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    1.0f,   0.0f, // bottom right
+        // Right: yellow
+          0.5f,   0.5f,   0.5f,    1.0f,   1.0f,   0.0f,    0.0f,   1.0f, // top right front
+          0.5f,  -0.5f,   0.5f,    1.0f,   1.0f,   0.0f,    0.0f,   0.0f, // bottom right front
+          0.5f,   0.5f,  -0.5f,    1.0f,   1.0f,   0.0f,    1.0f,   1.0f, // top right back
+          0.5f,  -0.5f,  -0.5f,    1.0f,   1.0f,   0.0f,    1.0f,   0.0f, // bottom right back
+        // Left: pink
+         -0.5f,   0.5f,   0.5f,    1.0f,  0.28f,  0.78f,    0.0f,   1.0f, // top left front
+         -0.5f,  -0.5f,   0.5f,    1.0f,  0.28f,  0.78f,    0.0f,   0.0f, // bottom left front
+         -0.5f,   0.5f,  -0.5f,    1.0f,  0.28f,  0.78f,    1.0f,   1.0f, // top left back
+         -0.5f,  -0.5f,  -0.5f,    1.0f,  0.28f,  0.78f,    1.0f,   0.0f, // bottom left back
+        // Top: blue
+         -0.5f,   0.5f,   0.5f,    0.0f,   0.0f,  0.78f,    0.0f,   1.0f, // top left front
+          0.5f,   0.5f,   0.5f,    0.0f,   0.0f,  0.78f,    0.0f,   0.0f, // top right front
+         -0.5f,   0.5f,  -0.5f,    0.0f,   0.0f,  0.78f,    1.0f,   1.0f, // top left back
+          0.5f,   0.5f,  -0.5f,    0.0f,   0.0f,  0.78f,    1.0f,   0.0f, // top right back
+        // Down: turquoise
+          0.5f,  -0.5f,   0.5f,    0.0f,  0.88f,  0.88f,    0.0f,   0.0f, // bottom right front
+         -0.5f,  -0.5f,   0.5f,    0.0f,  0.88f,  0.88f,    0.0f,   1.0f, // bottom left front
+          0.5f,  -0.5f,  -0.5f,    0.0f,  0.88f,  0.88f,    1.0f,   0.0f, // bottom right back
+         -0.5f,  -0.5f,  -0.5f,    0.0f,  0.88f,  0.88f,    1.0f,   1.0f, // bottom left back
+    };
+    // clang-format on
+
+    // clang-format off
+    unsigned int indices [] = {
+        //Front -> Back +4 
+        0, 1, 2,  1, 3, 2,
+        4, 5, 6,  5, 7, 6,
+        //Right -> Left + 4 each row
+        8, 9, 10, 9, 11, 10,
+        12, 13, 14, 13, 15, 14,
+        //Top -> Down  + 4 each row
+        16,  17, 18, 17, 19, 18,
+        20, 21, 22, 21, 23, 22
+    };
+    // clang-format on
+    unsigned int square = create_mesh(cube, sizeof(cube), indices, sizeof(indices));
 
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
@@ -147,7 +197,7 @@ int main(void)
             sinf(to_radians(horse_rotation)) * size, cosf(to_radians(horse_rotation)) * size   // tip of the green arrow
         };
         glUniformMatrix2fv(rotation_location, 1, GL_FALSE, rotation);
-        glDrawArrays(GL_TRIANGLES, 0, 6); // draw!
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -227,10 +277,11 @@ static unsigned int create_program(const char *vertex_text, const char *fragment
     return program;
 }
 
-static unsigned int create_mesh(const float *vertices, size_t size)
+static unsigned int create_mesh(const float *vertices, size_t size, const unsigned int *indices, size_t size_indices)
 {
     unsigned int vbo = 0;
     unsigned int vao = 0;
+    unsigned int ebo = 0;
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
     // give me a buffer
@@ -242,6 +293,9 @@ static unsigned int create_mesh(const float *vertices, size_t size)
     // And we copy the (6rows * 8 floats* 4 byte per float)bytes to the gpu
     glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
 
+    glGenBuffers(1, &ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, size_indices, indices, GL_STATIC_DRAW);
     /*
         0	this is information number 0: the position
         3	each point has 3 numbers

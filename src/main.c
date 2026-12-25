@@ -24,13 +24,15 @@ static const char *vertex_source =
     "out vec2 my_texture;\n"
     "uniform float offset_x;\n"
     "uniform float offset_y;\n"
+    "uniform float eye_z;\n"
+    "uniform float eye_x;\n"
 
     "void main() {\n"
     "    vec3 turned = rotation_y * rotation_x * position;\n"
-    "    float distance = 3.0 - turned.z;\n"
+    "    float distance = eye_z - turned.z;\n"
     "    gl_Position = vec4(turned, distance);\n"
-    "    gl_Position.x = gl_Position.x + offset_x;\n"
-    "    gl_Position.y = gl_Position.y + offset_y;\n"
+    "    gl_Position.x = gl_Position.x - eye_x;\n"
+    //"    gl_Position.y = gl_Position.y + offset_y;\n"
     "    gl_Position.x = gl_Position.x * 2.0;\n"
     "    gl_Position.y = gl_Position.y * 2.0;\n"
     "    gl_Position.z = -gl_Position.z;\n"
@@ -148,8 +150,8 @@ int main(void)
     // gget position of the program
     int offset_x = glGetUniformLocation(program, "offset_x");
     int offset_y = glGetUniformLocation(program, "offset_y");
-    float horse_x = 0.0f;
-    float horse_y = 0.0f;
+    float camera_x = 0.0f;
+    float camera_z = 3.0f;
     int rotation_location_x = glGetUniformLocation(program, "rotation_x");
     int rotation_location_y = glGetUniformLocation(program, "rotation_y");
 
@@ -157,6 +159,8 @@ int main(void)
     float horse_rotation_y = 0.0f;
 
     float distance = 0.5f;
+    int camera_location_x = glGetUniformLocation(program, "eye_x");
+    int camera_location_z = glGetUniformLocation(program, "eye_z");
 
     glEnable(GL_DEPTH_TEST);
     //  the loop
@@ -176,19 +180,19 @@ int main(void)
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
-            horse_x += 0.02f;
+            camera_x += 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
         {
-            horse_x -= 0.02f;
+            camera_x -= 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
         {
-            horse_y += 0.02f;
+            camera_z -= 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
         {
-            horse_y -= 0.02f;
+            camera_z += 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         {
@@ -198,18 +202,20 @@ int main(void)
         {
             horse_rotation_x -= 2.0f;
         }
-        if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
         {
             horse_rotation_y += 2.0f;
         }
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS)
         {
             horse_rotation_y -= 2.0f;
         }
-        clamp(&horse_x, -0.5, 0.5);
-        clamp(&horse_y, -0.5, 0.5);
-        glUniform1f(offset_x, horse_x);
-        glUniform1f(offset_y, horse_y);
+        clamp(&camera_x, -5, 5);
+        clamp(&camera_z, 2, 10);
+        // glUniform1f(offset_x, camera_x);
+        // glUniform1f(offset_y, camera_z);
+        glUniform1f(camera_location_x, camera_x);
+        glUniform1f(camera_location_z, camera_z);
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,

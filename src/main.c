@@ -11,6 +11,8 @@ static unsigned int compile_shader(GLenum type, const char *source);
 static unsigned int load_texture(const char *path);
 static unsigned int create_program(const char *vertex_text, const char *fragment_text);
 static unsigned int create_mesh(const float *vertices, size_t size);
+static float clamp(float *value, float min, float max);
+static float to_radians(float degrees);
 static const char *vertex_source =
     "#version 330 core\n"
     "layout (location = 0) in vec3 position;\n"
@@ -95,15 +97,13 @@ int main(void)
     float horse_x = 0.0f;
     float horse_y = 0.0f;
     int rotation_location = glGetUniformLocation(program, "rotation");
-
-    // the loop
+    float horse_rotation = 0.0f;
+    float distance = 0.5f;
+    //  the loop
     while (!glfwWindowShouldClose(window))
     {
-        float angle = (float)glfwGetTime();
-        float rotation[] = {
-            cosf(angle), sinf(angle), // tip of the red arrow
-            -sinf(angle), cosf(angle) // tip of the green arrow
-        };
+        // float angle = (float)glfwGetTime();
+        float size = sinf((float)glfwGetTime()) * distance + 1;
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         glUseProgram(program);     // with these shaders
@@ -130,24 +130,22 @@ int main(void)
         {
             horse_y -= 0.02f;
         }
-        if (horse_x > 0.5)
+        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         {
-            horse_x = 0.5;
+            horse_rotation += 2.0f;
         }
-        else if (horse_x < -0.5)
+        else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         {
-            horse_x = -0.5;
+            horse_rotation -= 2.0f;
         }
-        if (horse_y > 0.5)
-        {
-            horse_y = 0.5;
-        }
-        else if (horse_y < -0.5)
-        {
-            horse_y = -0.5;
-        }
+        clamp(&horse_x, -0.5, 0.5);
+        clamp(&horse_y, -0.5, 0.5);
         glUniform1f(offset_x, horse_x);
         glUniform1f(offset_y, horse_y);
+        float rotation[] = {
+            cosf(to_radians(horse_rotation)) * size, -sinf(to_radians(horse_rotation)) * size, // tip of the red arrow
+            sinf(to_radians(horse_rotation)) * size, cosf(to_radians(horse_rotation)) * size   // tip of the green arrow
+        };
         glUniformMatrix2fv(rotation_location, 1, GL_FALSE, rotation);
         glDrawArrays(GL_TRIANGLES, 0, 6); // draw!
         glfwSwapBuffers(window);
@@ -260,4 +258,22 @@ static unsigned int create_mesh(const float *vertices, size_t size)
     glEnableVertexAttribArray(2);
 
     return vao;
+}
+
+static float clamp(float *value, float min, float max)
+{
+    if (*value > max)
+    {
+        *value = max;
+    }
+    else if (*value < min)
+    {
+        *value = min;
+    }
+    return *value;
+}
+
+static float to_radians(float degrees)
+{
+    return degrees * 3.14159f / 180.0f;
 }

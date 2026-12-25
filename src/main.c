@@ -26,17 +26,14 @@ static const char *vertex_source =
     "uniform float offset_y;\n"
     "uniform float eye_z;\n"
     "uniform float eye_x;\n"
-
+    "uniform mat3 look_y;\n"
+    "uniform mat3 look_x;\n"
     "void main() {\n"
-    "    vec3 turned = rotation_y * rotation_x * position;\n"
-    "    float distance = eye_z - turned.z;\n"
-    "    gl_Position = vec4(turned, distance);\n"
-    "    gl_Position.x = gl_Position.x - eye_x;\n"
-    //"    gl_Position.y = gl_Position.y + offset_y;\n"
-    "    gl_Position.x = gl_Position.x * 2.0;\n"
-    "    gl_Position.y = gl_Position.y * 2.0;\n"
-    "    gl_Position.z = -gl_Position.z;\n"
-    "    my_color = corner_color;\n" // inside main, under gl_Position
+    "    vec3 turned = rotation_y * rotation_x * position;\n"                         // turn the cube
+    "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, 0.0, eye_z));\n"         // compared to me
+    "    float distance = -seen.z;\n"                                                 // how far
+    "    gl_Position = vec4(seen.x * 2.0, seen.y * 2.0, distance - 0.2, distance);\n" // on the screen
+    "    my_color = corner_color;\n"
     "    my_texture = texture_s;\n"
     "}\n";
 
@@ -157,15 +154,31 @@ int main(void)
 
     float horse_rotation_x = 0.0f;
     float horse_rotation_y = 0.0f;
-
+    float look_angle_x = 0.0f, look_angle_y = 0.0f;
     float distance = 0.5f;
+    int camera_rotation_y = glGetUniformLocation(program, "look_y");
+    int camera_rotation_x = glGetUniformLocation(program, "look_x");
+
     int camera_location_x = glGetUniformLocation(program, "eye_x");
     int camera_location_z = glGetUniformLocation(program, "eye_z");
 
     glEnable(GL_DEPTH_TEST);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    double last_x = 0;
+    double last_y = 0;
+    glfwGetCursorPos(window, &last_x, &last_y);
     //  the loop
     while (!glfwWindowShouldClose(window))
     {
+
+        double mouse_x = 0;
+        double mouse_y = 0;
+        glfwGetCursorPos(window, &mouse_x, &mouse_y);
+        look_angle_x += (float)(mouse_x - last_x) * 0.1f;
+        look_angle_y += (float)(mouse_y - last_y) * 0.1f;
+        last_x = mouse_x;
+        last_y = mouse_y;
+        clamp(&look_angle_y, -100, 100);
         // float angle = (float)glfwGetTime();
         float size = sinf((float)glfwGetTime()) * distance + 1;
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
@@ -180,19 +193,23 @@ int main(void)
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
-            camera_x += 0.02f;
+            camera_x += cosf(to_radians(look_angle_x)) * 0.02f;
+            camera_z += sinf(to_radians(look_angle_x)) * 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
         {
-            camera_x -= 0.02f;
+            camera_x -= cosf(to_radians(look_angle_x)) * 0.02f;
+            camera_z -= sinf(to_radians(look_angle_x)) * 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
         {
-            camera_z -= 0.02f;
+            camera_x += sinf(to_radians(look_angle_x)) * 0.02f;
+            camera_z -= cosf(to_radians(look_angle_x)) * 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
         {
-            camera_z += 0.02f;
+            camera_x -= sinf(to_radians(look_angle_x)) * 0.02f;
+            camera_z += cosf(to_radians(look_angle_x)) * 0.02f;
         }
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         {
@@ -210,12 +227,25 @@ int main(void)
         {
             horse_rotation_y -= 2.0f;
         }
+        if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
+        {
+            look_angle_x += 2.0f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_I) == GLFW_PRESS)
+        {
+            look_angle_x -= 2.0f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+        {
+            glfwSetWindowShouldClose(window, 1);
+        }
         clamp(&camera_x, -5, 5);
-        clamp(&camera_z, 2, 10);
+        clamp(&camera_z, -10, 10);
         // glUniform1f(offset_x, camera_x);
         // glUniform1f(offset_y, camera_z);
         glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_z, camera_z);
+
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,
@@ -227,8 +257,21 @@ int main(void)
             0, cosf(to_radians((horse_rotation_y))), sinf(to_radians((horse_rotation_y))),
             0, -sinf(to_radians((horse_rotation_y))), cosf(to_radians((horse_rotation_y))) // tip of the green arrow
         };
+        float transform_camera_y[] = {
+            cosf(to_radians((look_angle_x))), 0, -sinf(to_radians((look_angle_x))), // tip of the red arrow
+            0, 1, 0,
+            sinf(to_radians((look_angle_x))), 0, cosf(to_radians((look_angle_x))) // tip of the green arrow
+        };
+        float transform_camera_x[] = {
+            1, 0, 0, // tip of the red arrow
+            0, cosf(to_radians((look_angle_y))), sinf(to_radians((look_angle_y))),
+            0, -sinf(to_radians((look_angle_y))), cosf(to_radians((look_angle_y))) // tip of the green arrow
+        };
         glUniformMatrix3fv(rotation_location_x, 1, GL_FALSE, transform);
         glUniformMatrix3fv(rotation_location_y, 1, GL_FALSE, nod);
+
+        glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
+        glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
 
         // glUniformMatrix2fv(rotation_location, 1, GL_FALSE, transform);
         glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);

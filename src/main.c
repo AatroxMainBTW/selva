@@ -18,14 +18,15 @@ static const char *vertex_source =
     "layout (location = 0) in vec3 position;\n"
     "layout (location = 1) in vec3 corner_color;\n" // under the location = 0 line
     "layout (location = 2) in vec2 texture_s;\n"
-    "uniform mat3 rotation;\n"
+    "uniform mat3 rotation_x;\n"
+    "uniform mat3 rotation_y;\n"
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
     "uniform float offset_x;\n"
     "uniform float offset_y;\n"
 
     "void main() {\n"
-    "    vec3 turned = rotation * position.xyz;\n"
+    "    vec3 turned = rotation_x * rotation_y * position;\n"
     "    gl_Position = vec4(turned, 1.0);\n"
     "    gl_Position.x = gl_Position.x + offset_x;\n"
     "    gl_Position.y = gl_Position.y + offset_y;\n"
@@ -42,7 +43,7 @@ static const char *fragment_source =
     "uniform sampler2D image;\n"
     "void main() {\n"
     "   vec4 image_col = texture(image, my_texture);\n"
-    "    color = vec4(my_color, 1.0);\n"
+    "    color = vec4(my_color, 1.0)* image_col;\n"
 
     "}\n";
 
@@ -146,8 +147,12 @@ int main(void)
     int offset_y = glGetUniformLocation(program, "offset_y");
     float horse_x = 0.0f;
     float horse_y = 0.0f;
-    int rotation_location = glGetUniformLocation(program, "rotation");
-    float horse_rotation = 0.0f;
+    int rotation_location_x = glGetUniformLocation(program, "rotation_x");
+    int rotation_location_y = glGetUniformLocation(program, "rotation_y");
+
+    float horse_rotation_x = 0.0f;
+    float horse_rotation_y = 0.0f;
+
     float distance = 0.5f;
 
     glEnable(GL_DEPTH_TEST);
@@ -163,8 +168,8 @@ int main(void)
         // Send the position to the vertex shader to make it move
         // sinf(time * speed) * distance
 
-        // glUniform1f(offset_location_x, sinf((float)glfwGetTime() * 5) / 2);
-        // glUniform1f(offset_location_y, cosf((float)glfwGetTime() * 5) / 2);
+        // glUniform1f(offset_location_x, sinf((float)glfwGetTime() / 0.5f) / 2);
+        // glUniform1f(offset_location_y, cosf((float)glfwGetTime() / 0.5f) / 2);
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
@@ -184,22 +189,38 @@ int main(void)
         }
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         {
-            horse_rotation += 2.0f;
+            horse_rotation_x += 2.0f;
         }
         else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         {
-            horse_rotation -= 2.0f;
+            horse_rotation_x -= 2.0f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS)
+        {
+            horse_rotation_y += 2.0f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        {
+            horse_rotation_y -= 2.0f;
         }
         clamp(&horse_x, -0.5, 0.5);
         clamp(&horse_y, -0.5, 0.5);
         glUniform1f(offset_x, horse_x);
         glUniform1f(offset_y, horse_y);
         float transform[] = {
-            cosf(to_radians(horse_rotation)), 0, -sinf(to_radians(horse_rotation)), // tip of the red arrow
+            cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,
-            sinf(to_radians(horse_rotation)), 0, cosf(to_radians(horse_rotation)) // tip of the green arrow
+            sinf(to_radians((horse_rotation_x))), 0, cosf(to_radians((horse_rotation_x))) // tip of the green arrow
         };
-        glUniformMatrix3fv(rotation_location, 1, GL_FALSE, transform);
+
+        float nod[] = {
+            1, 0, 0, // tip of the red arrow
+            0, cosf(to_radians((horse_rotation_y))), sinf(to_radians((horse_rotation_y))),
+            0, -sinf(to_radians((horse_rotation_y))), cosf(to_radians((horse_rotation_y))) // tip of the green arrow
+        };
+        glUniformMatrix3fv(rotation_location_x, 1, GL_FALSE, transform);
+        glUniformMatrix3fv(rotation_location_y, 1, GL_FALSE, nod);
+
         // glUniformMatrix2fv(rotation_location, 1, GL_FALSE, transform);
         glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
         glfwSwapBuffers(window);

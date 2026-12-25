@@ -18,18 +18,18 @@ static const char *vertex_source =
     "layout (location = 0) in vec3 position;\n"
     "layout (location = 1) in vec3 corner_color;\n" // under the location = 0 line
     "layout (location = 2) in vec2 texture_s;\n"
-    "uniform mat2 rotation;\n"
+    "uniform mat3 rotation;\n"
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
     "uniform float offset_x;\n"
     "uniform float offset_y;\n"
 
     "void main() {\n"
-    "    vec2 turned = rotation * position.xy;\n"
-    "    gl_Position = vec4(turned, position.z, 1.0);\n"
+    "    vec3 turned = rotation * position.xyz;\n"
+    "    gl_Position = vec4(turned, 1.0);\n"
     "    gl_Position.x = gl_Position.x + offset_x;\n"
     "    gl_Position.y = gl_Position.y + offset_y;\n"
-
+    "    gl_Position.z = -gl_Position.z;\n"
     "    my_color = corner_color;\n" // inside main, under gl_Position
     "    my_texture = texture_s;\n"
     "}\n";
@@ -42,7 +42,7 @@ static const char *fragment_source =
     "uniform sampler2D image;\n"
     "void main() {\n"
     "   vec4 image_col = texture(image, my_texture);\n"
-    "    color = vec4(my_color, 1.0) * image_col;\n"
+    "    color = vec4(my_color, 1.0);\n"
 
     "}\n";
 
@@ -149,13 +149,15 @@ int main(void)
     int rotation_location = glGetUniformLocation(program, "rotation");
     float horse_rotation = 0.0f;
     float distance = 0.5f;
+
+    glEnable(GL_DEPTH_TEST);
     //  the loop
     while (!glfwWindowShouldClose(window))
     {
         // float angle = (float)glfwGetTime();
         float size = sinf((float)glfwGetTime()) * distance + 1;
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glUseProgram(program);     // with these shaders
         glBindVertexArray(square); // and these points
         // Send the position to the vertex shader to make it move
@@ -192,11 +194,13 @@ int main(void)
         clamp(&horse_y, -0.5, 0.5);
         glUniform1f(offset_x, horse_x);
         glUniform1f(offset_y, horse_y);
-        float rotation[] = {
-            cosf(to_radians(horse_rotation)) * size, -sinf(to_radians(horse_rotation)) * size, // tip of the red arrow
-            sinf(to_radians(horse_rotation)) * size, cosf(to_radians(horse_rotation)) * size   // tip of the green arrow
+        float transform[] = {
+            cosf(to_radians(horse_rotation)), 0, -sinf(to_radians(horse_rotation)), // tip of the red arrow
+            0, 1, 0,
+            sinf(to_radians(horse_rotation)), 0, cosf(to_radians(horse_rotation)) // tip of the green arrow
         };
-        glUniformMatrix2fv(rotation_location, 1, GL_FALSE, rotation);
+        glUniformMatrix3fv(rotation_location, 1, GL_FALSE, transform);
+        // glUniformMatrix2fv(rotation_location, 1, GL_FALSE, transform);
         glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -27,7 +27,7 @@ unsigned int load_texture(const char *path)
         fprintf(stderr, "Something went wrong when loading a texture\n");
         return 0;
     }
-    printf("Width: %d\n Height: %d\n", width, height);
+    printf("Width: %d\nHeight: %d\n", width, height);
     glGenTextures(1, &texture);
     // Where im working on "It means "from now on, when I say the texture, I mean this one"."
     glBindTexture(GL_TEXTURE_2D, texture);

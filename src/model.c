@@ -1,0 +1,79 @@
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include "model.h"
+
+typedef struct
+{
+    float x;
+    float y;
+    float z;
+} Corner;
+
+void load_model(const char *path)
+{
+    FILE *file = fopen(path, "r");
+    if (file == NULL)
+    {
+        fprintf(stderr, "Something went wrong when opening a file\n");
+        return;
+    }
+
+    char line[256];
+    int v_count = 0, vt_count = 0, f_count = 0, vn_count = 0;
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (strncmp(line, "v ", 2) == 0)
+        {
+            v_count++;
+        }
+        else if (strncmp(line, "f ", 2) == 0)
+        {
+            f_count++;
+        }
+        else if (strncmp(line, "vn ", 2) == 0)
+        {
+            vn_count++;
+        }
+        else if (strncmp(line, "vt ", 2) == 0)
+        {
+            vt_count++;
+        }
+    }
+
+    float x = 0, y = 0, z = 0;
+    Corner *corners = malloc(v_count * sizeof(Corner));
+    v_count = 0;
+    vt_count = 0;
+    vn_count = 0;
+    f_count = 0;
+    rewind(file);
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        if (strncmp(line, "v ", 2) == 0)
+        {
+            sscanf(line, "v %f %f %f", &x, &y, &z);
+            corners[v_count].x = x;
+            corners[v_count].y = y;
+            corners[v_count].z = z;
+            v_count++;
+        }
+        else if (strncmp(line, "f ", 2) == 0)
+        {
+            f_count++;
+        }
+        else if (strncmp(line, "vn ", 2) == 0)
+        {
+            vn_count++;
+        }
+        else if (strncmp(line, "vt ", 2) == 0)
+        {
+            vt_count++;
+        }
+    }
+    printf("v_count: %d\nvt_count: %d\nvn_count:%d\nf_count: %d\n", v_count, vt_count, vn_count, f_count);
+    fclose(file);
+    printf("corner[4]: %f %f %f", corners[4].x, corners[4].y, corners[4].z);
+    free(corners);
+}

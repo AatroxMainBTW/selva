@@ -5,6 +5,7 @@
 #include "shader.h"
 #include "texture.h"
 #include "mesh.h"
+#include "model.h"
 /*
 Before the loop, I prepare: points in the VBO, notes in the VAO, image in the texture.
 In the loop, I say "draw", and the shaders do the rest.
@@ -70,6 +71,7 @@ int main(void)
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
     unsigned int texture = load_texture("../assets/sample_image.jpeg");
+    load_model("../assets/models/cube.obj");
     if (texture == 0)
     {
         return 1;

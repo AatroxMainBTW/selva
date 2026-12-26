@@ -28,8 +28,9 @@ static const char *vertex_source =
     "uniform float eye_x;\n"
     "uniform mat3 look_y;\n"
     "uniform mat3 look_x;\n"
+    "uniform vec3 place;\n"
     "void main() {\n"
-    "    vec3 turned = rotation_y * rotation_x * position;\n"                         // turn the cube
+    "    vec3 turned = rotation_y * rotation_x * position + place;\n"                 // turn the cube
     "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, 0.0, eye_z));\n"         // compared to me
     "    float distance = -seen.z;\n"                                                 // how far
     "    gl_Position = vec4(seen.x * 2.0, seen.y * 2.0, distance - 0.2, distance);\n" // on the screen
@@ -161,12 +162,22 @@ int main(void)
 
     int camera_location_x = glGetUniformLocation(program, "eye_x");
     int camera_location_z = glGetUniformLocation(program, "eye_z");
-
+    int place_location = glGetUniformLocation(program, "place");
+    float places[][3] = {
+        {2.0f, 0.0f, -3.0f},
+        {-2.0f, 0.0f, -5.0f},
+        {-2.0f, 1.0f, -2.0f},
+        {-2.0f, 2.0f, -1.0f},
+        {-2.0f, 3.0f, -5.0f},
+        {-2.0f, -1.0f, -5.0f},
+        {-2.0f, -2.0f, -5.0f},
+    };
     glEnable(GL_DEPTH_TEST);
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     double last_x = 0;
     double last_y = 0;
     glfwGetCursorPos(window, &last_x, &last_y);
+
     //  the loop
     while (!glfwWindowShouldClose(window))
     {
@@ -178,7 +189,7 @@ int main(void)
         look_angle_y += (float)(mouse_y - last_y) * 0.1f;
         last_x = mouse_x;
         last_y = mouse_y;
-        clamp(&look_angle_y, -100, 100);
+        clamp(&look_angle_y, -98, 98);
         // float angle = (float)glfwGetTime();
         float size = sinf((float)glfwGetTime()) * distance + 1;
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
@@ -274,7 +285,12 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
 
         // glUniformMatrix2fv(rotation_location, 1, GL_FALSE, transform);
-        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
+
+        for (int i = 0; i < 6; i++)
+        {
+            glUniform3f(place_location, places[i][0], places[i][1], places[i][2]); // cube 1 goes here
+            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
+        }
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

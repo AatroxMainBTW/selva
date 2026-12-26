@@ -17,15 +17,10 @@ typedef struct
     float v
 } Uv;
 
-void load_model(const char *path)
+Model load_model(const char *path)
 {
+    Model model = {0}; // the card
     FILE *file = fopen(path, "r");
-    if (file == NULL)
-    {
-        fprintf(stderr, "Something went wrong when opening a file\n");
-        return;
-    }
-
     char line[256];
     int v_count = 0, vt_count = 0, f_count = 0, vn_count = 0;
     int v[3], vt[3], vn[3];
@@ -53,11 +48,16 @@ void load_model(const char *path)
     float x = 0, y = 0, z = 0, u_c = 0, v_c = 0;
     Corner *corners = malloc(v_count * sizeof(Corner));
     Uv *uv_coordinates = malloc(vt_count * sizeof(Uv));
+    model.vertices = malloc(f_count * 3 * 8 * sizeof(float)); // the list
+    model.count = f_count * 3;
+
     v_count = 0;
     vt_count = 0;
     vn_count = 0;
     f_count = 0;
+    int n = 0;
     rewind(file);
+
     while (fgets(line, sizeof(line), file) != NULL)
     {
         if (strncmp(line, "v ", 2) == 0)
@@ -78,7 +78,16 @@ void load_model(const char *path)
             {
                 Corner c = corners[v[k] - 1];
                 Uv t = uv_coordinates[vt[k] - 1];
+
                 printf("%f %f %f   %f %f\n", c.x, c.y, c.z, t.u, t.v);
+                model.vertices[n++] = c.x;
+                model.vertices[n++] = c.y;
+                model.vertices[n++] = c.z;
+                model.vertices[n++] = 1;
+                model.vertices[n++] = 1;
+                model.vertices[n++] = 1;
+                model.vertices[n++] = t.u;
+                model.vertices[n++] = t.v;
             }
         }
         else if (strncmp(line, "vn ", 2) == 0)
@@ -100,4 +109,6 @@ void load_model(const char *path)
     printf("uv_coordinates[4]: %f %f\n", uv_coordinates[4].u, uv_coordinates[4].v);
     printf("f[0]: %d/%d/%d %d/%d/%d %d/%d/%d\n", v[0], vt[0], vn[0], v[1], vt[1], vn[1], v[2], vt[2], vn[2]);
     free(corners);
+    free(uv_coordinates);
+    return model;
 }

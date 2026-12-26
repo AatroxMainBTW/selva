@@ -71,7 +71,8 @@ int main(void)
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
     unsigned int texture = load_texture("../assets/sample_image.jpeg");
-    load_model("../assets/models/cube.obj");
+    Model model = load_model("../assets/models/cube.obj");
+    printf("points: %d\n", model.count);
     if (texture == 0)
     {
         return 1;
@@ -127,7 +128,7 @@ int main(void)
     };
     // clang-format on
     unsigned int square = create_mesh(cube, sizeof(cube), indices, sizeof(indices));
-
+    unsigned int model_mesh = create_mesh(model.vertices, model.count * 8 * sizeof(float), indices, sizeof(indices));
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
     {
@@ -168,10 +169,11 @@ int main(void)
         clamp(&look_angle_y, -89, 89);
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(program);     // with these shaders
-        glBindVertexArray(square); // and these points
-        // Send the position to the vertex shader to make it move
-        // sinf(time * speed) * distance
+        glUseProgram(program); // with these shaders
+        // glBindVertexArray(square); // and these points
+        //  Send the position to the vertex shader to make it move
+        //  sinf(time * speed) * distance
+        glBindVertexArray(model_mesh); // and these points
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
@@ -252,19 +254,8 @@ int main(void)
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-
-        for (int i = 0; i < 10; i++)
-        {
-            glUniform3f(place_location, i - 5, 0.0f, 0.0f); // cube 1 goes here
-            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
-            for (int j = 0; j < 10; j++)
-            {
-                float clock = (float)glfwGetTime() * 0.5f + i; // each column's watch
-                float height = sinf(clock) * 0.3f - 1.0f;      // smaller, then under my feet
-                glUniform3f(place_location, i - 5, height, j - 5);
-                glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
-            }
-        }
+        glUniform3f(place_location, 1.0f, 0.0f, 0.0f); // cube 1 goes here
+        glDrawArrays(GL_TRIANGLES, 0, model.count);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

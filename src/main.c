@@ -189,7 +189,7 @@ int main(void)
         look_angle_y += (float)(mouse_y - last_y) * 0.1f;
         last_x = mouse_x;
         last_y = mouse_y;
-        clamp(&look_angle_y, -98, 98);
+        clamp(&look_angle_y, -89, 89);
         // float angle = (float)glfwGetTime();
         float size = sinf((float)glfwGetTime()) * distance + 1;
         glClearColor(0.211f, 0.211f, 0.211f, 1.0f);
@@ -292,7 +292,7 @@ int main(void)
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
             for (int j = 0; j < 10; j++)
             {
-                glUniform3f(place_location, i - 5, -1.0f, j);
+                glUniform3f(place_location, i - 5, sinf(((float)glfwGetTime() * 0.5f + i * 0.3f - 1.0f)), j - 5);
                 glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
             }
         }

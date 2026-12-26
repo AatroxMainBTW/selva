@@ -11,6 +11,12 @@ typedef struct
     float z;
 } Corner;
 
+typedef struct
+{
+    float u;
+    float v
+} Uv;
+
 void load_model(const char *path)
 {
     FILE *file = fopen(path, "r");
@@ -42,8 +48,9 @@ void load_model(const char *path)
         }
     }
 
-    float x = 0, y = 0, z = 0;
+    float x = 0, y = 0, z = 0, u_c = 0, v_c = 0;
     Corner *corners = malloc(v_count * sizeof(Corner));
+    Uv *uv_coordinates = malloc(vt_count * sizeof(Uv));
     v_count = 0;
     vt_count = 0;
     vn_count = 0;
@@ -69,11 +76,15 @@ void load_model(const char *path)
         }
         else if (strncmp(line, "vt ", 2) == 0)
         {
+            sscanf(line, "vt %f %f", &u_c, &v_c);
+            uv_coordinates[vt_count].u = u_c;
+            uv_coordinates[vt_count].v = v_c;
             vt_count++;
         }
     }
     printf("v_count: %d\nvt_count: %d\nvn_count:%d\nf_count: %d\n", v_count, vt_count, vn_count, f_count);
     fclose(file);
-    printf("corner[4]: %f %f %f", corners[4].x, corners[4].y, corners[4].z);
+    printf("corner[4]: %f %f %f\n", corners[4].x, corners[4].y, corners[4].z);
+    printf("uv_coordinates[1]: %f %f\n", uv_coordinates[1].u, uv_coordinates[1].v);
     free(corners);
 }

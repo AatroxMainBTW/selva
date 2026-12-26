@@ -286,10 +286,15 @@ int main(void)
 
         // glUniformMatrix2fv(rotation_location, 1, GL_FALSE, transform);
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 10; i++)
         {
-            glUniform3f(place_location, places[i][0], places[i][1], places[i][2]); // cube 1 goes here
+            glUniform3f(place_location, i - 5, 0.0f, 0.0f); // cube 1 goes here
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
+            for (int j = 0; j < 10; j++)
+            {
+                glUniform3f(place_location, i - 5, -1.0f, j);
+                glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void *)0);
+            }
         }
         glfwSwapBuffers(window);
         glfwPollEvents();

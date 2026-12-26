@@ -12,7 +12,9 @@ add_executable(triangle src/main.c
                         src/shader.h
                         src/shader.c
                         src/texture.c
-                        src/texture.h)
+                        src/texture.h
+                        src/mesh.c
+                        src/mesh.h)
 target_compile_options(triangle PRIVATE -Wall -Wextra -g)
 target_compile_definitions(triangle PRIVATE GL_SILENCE_DEPRECATION GLFW_INCLUDE_GLCOREARB)
 target_link_libraries(triangle PRIVATE glfw "-framework OpenGL")

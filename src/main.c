@@ -1,15 +1,14 @@
 #include <stdio.h>
 #include <math.h>
-#define STB_IMAGE_IMPLEMENTATION
+#include <GLFW/glfw3.h>
 #include "maths.h"
 #include "shader.h"
 #include "texture.h"
-#include <GLFW/glfw3.h>
+#include "mesh.h"
 /*
 Before the loop, I prepare: points in the VBO, notes in the VAO, image in the texture.
 In the loop, I say "draw", and the shaders do the rest.
 */
-static unsigned int create_mesh(const float *vertices, size_t size, const unsigned int *indices, size_t size_indices);
 
 static const char *vertex_source =
     "#version 330 core\n"
@@ -269,41 +268,4 @@ int main(void)
     }
     glfwTerminate();
     return 0;
-}
-
-static unsigned int create_mesh(const float *vertices, size_t size, const unsigned int *indices, size_t size_indices)
-{
-    unsigned int vbo = 0;
-    unsigned int vao = 0;
-    unsigned int ebo = 0;
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-    // give me a buffer
-    glGenBuffers(1, &vbo);
-
-    // Where im working on
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-    // And we copy the (6rows * 8 floats* 4 byte per float)bytes to the gpu
-    glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
-
-    glGenBuffers(1, &ebo);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, size_indices, indices, GL_STATIC_DRAW);
-    /*
-        0	this is information number 0: the position
-        3	each point has 3 numbers
-        GL_FLOAT	they're floats
-        GL_FALSE	don't change the values
-        8 * sizeof(float)	jump 32 bytes to get to the next point
-        (void *)0	the first one starts at byte 0
-    */
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-
-    return vao;
 }

@@ -70,8 +70,8 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    unsigned int texture = load_texture("../assets/sample_image.jpeg");
-    Model model = load_model("../assets/models/cube.obj");
+    unsigned int texture = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_shtguntroopsoid_body.png");
+    Model model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj");
     printf("points: %d\n", model.count);
     if (texture == 0)
     {

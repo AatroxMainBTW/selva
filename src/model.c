@@ -79,7 +79,7 @@ Model load_model(const char *path)
                 Corner c = corners[v[k] - 1];
                 Uv t = uv_coordinates[vt[k] - 1];
 
-                printf("%f %f %f   %f %f\n", c.x, c.y, c.z, t.u, t.v);
+                // printf("%f %f %f   %f %f\n", c.x, c.y, c.z, t.u, t.v);
                 model.vertices[n++] = c.x;
                 model.vertices[n++] = c.y;
                 model.vertices[n++] = c.z;
@@ -102,12 +102,12 @@ Model load_model(const char *path)
             vt_count++;
         }
     }
-    printf("v_count: %d\nvt_count: %d\nvn_count:%d\nf_count: %d\n", v_count, vt_count, vn_count, f_count);
+    // printf("v_count: %d\nvt_count: %d\nvn_count:%d\nf_count: %d\n", v_count, vt_count, vn_count, f_count);
     fclose(file);
 
-    printf("corner[4]: %f %f %f\n", corners[4].x, corners[4].y, corners[4].z);
-    printf("uv_coordinates[4]: %f %f\n", uv_coordinates[4].u, uv_coordinates[4].v);
-    printf("f[0]: %d/%d/%d %d/%d/%d %d/%d/%d\n", v[0], vt[0], vn[0], v[1], vt[1], vn[1], v[2], vt[2], vn[2]);
+    // printf("corner[4]: %f %f %f\n", corners[4].x, corners[4].y, corners[4].z);
+    // printf("uv_coordinates[4]: %f %f\n", uv_coordinates[4].u, uv_coordinates[4].v);
+    // printf("f[0]: %d/%d/%d %d/%d/%d %d/%d/%d\n", v[0], vt[0], vn[0], v[1], vt[1], vn[1], v[2], vt[2], vn[2]);
     free(corners);
     free(uv_coordinates);
     return model;

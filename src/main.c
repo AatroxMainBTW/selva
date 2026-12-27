@@ -21,13 +21,14 @@ static const char *vertex_source =
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
     "uniform float eye_z;\n"
+    "uniform float eye_y;\n"
     "uniform float eye_x;\n"
     "uniform mat3 look_y;\n"
     "uniform mat3 look_x;\n"
     "uniform vec3 place;\n"
     "void main() {\n"
     "    vec3 turned = rotation_y * rotation_x * position + place;\n"                 // turn the cube
-    "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, 0.0, eye_z));\n"         // compared to me
+    "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, eye_y, eye_z));\n"       // compared to me
     "    float distance = -seen.z;\n"                                                 // how far
     "    gl_Position = vec4(seen.x * 2.0, seen.y * 2.0, distance - 0.2, distance);\n" // on the screen
     "    my_color = corner_color;\n"
@@ -70,10 +71,13 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    unsigned int texture = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_shtguntroopsoid_body.png");
+    unsigned int texture_backpack = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_shtguntroopsoid_body.png");
+    unsigned int texture_body = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_troopsoid_body.png");
+    unsigned int texture_head = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_troopsoid_head.png");
+
     Model model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj");
     printf("points: %d\n", model.count);
-    if (texture == 0)
+    if (texture_backpack == 0 || texture_body == 0 || texture_head == 0)
     {
         return 1;
     }
@@ -136,6 +140,7 @@ int main(void)
     }
     // gget position of the program
     float camera_x = 0.0f;
+    float camera_y = 0.0f;
     float camera_z = 3.0f;
     int rotation_location_x = glGetUniformLocation(program, "rotation_x");
     int rotation_location_y = glGetUniformLocation(program, "rotation_y");
@@ -147,6 +152,7 @@ int main(void)
     int camera_rotation_x = glGetUniformLocation(program, "look_x");
 
     int camera_location_x = glGetUniformLocation(program, "eye_x");
+    int camera_location_y = glGetUniformLocation(program, "eye_y");
     int camera_location_z = glGetUniformLocation(program, "eye_z");
     int place_location = glGetUniformLocation(program, "place");
     glEnable(GL_DEPTH_TEST);
@@ -223,11 +229,25 @@ int main(void)
         {
             glfwSetWindowShouldClose(window, 1);
         }
+        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+        {
+            camera_y += 0.02f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_BACKSPACE) == GLFW_PRESS)
+        {
+            camera_y -= 0.02f;
+        }
         clamp(&camera_x, -5, 5);
         clamp(&camera_z, -10, 10);
         glUniform1f(camera_location_x, camera_x);
+        glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
-
+        glBindTexture(GL_TEXTURE_2D, texture_backpack);
+        glDrawArrays(GL_TRIANGLES, 0, 252);
+        glBindTexture(GL_TEXTURE_2D, texture_body);
+        glDrawArrays(GL_TRIANGLES, 252, 1425);
+        glBindTexture(GL_TEXTURE_2D, texture_head);
+        glDrawArrays(GL_TRIANGLES, 1677, 2166);
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,
@@ -255,7 +275,7 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
         glUniform3f(place_location, 1.0f, 0.0f, 0.0f); // cube 1 goes here
-        glDrawArrays(GL_TRIANGLES, 0, model.count);
+        // glDrawArrays(GL_TRIANGLES, 0, model.count);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

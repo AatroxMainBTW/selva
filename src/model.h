@@ -13,4 +13,4 @@ typedef struct
     Part *parts;
 } Model;
 
-Model load_model(const char *path);
+Model load_model(const char *path, const char *folder);

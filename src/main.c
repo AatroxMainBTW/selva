@@ -16,10 +16,12 @@ static const char *vertex_source =
     "layout (location = 0) in vec3 position;\n"
     "layout (location = 1) in vec3 corner_color;\n" // under the location = 0 line
     "layout (location = 2) in vec2 texture_s;\n"
+    "layout (location = 3) in vec3 normals;\n"
     "uniform mat3 rotation_x;\n"
     "uniform mat3 rotation_y;\n"
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
+    "out vec3 my_normal;\n"
     "uniform float eye_z;\n"
     "uniform float eye_y;\n"
     "uniform float eye_x;\n"
@@ -27,12 +29,14 @@ static const char *vertex_source =
     "uniform mat3 look_x;\n"
     "uniform vec3 place;\n"
     "void main() {\n"
-    "    vec3 turned = rotation_y * rotation_x * position + place;\n"                 // turn the cube
+    "    vec3 turned = rotation_y * rotation_x * position + place;\n" // turn the cube
+    "my_normal = rotation_y * rotation_x * normals;\n"
     "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, eye_y, eye_z));\n"       // compared to me
     "    float distance = -seen.z;\n"                                                 // how far
     "    gl_Position = vec4(seen.x * 2.0, seen.y * 2.0, distance - 0.2, distance);\n" // on the screen
     "    my_color = corner_color;\n"
     "    my_texture = texture_s;\n"
+
     "}\n";
 
 static const char *fragment_source =
@@ -40,11 +44,13 @@ static const char *fragment_source =
     "out vec4 color;\n"
     "in vec3 my_color;\n"
     "in vec2 my_texture;\n"
+    "in vec3 my_normal;\n"
     "uniform sampler2D image;\n"
     "void main() {\n"
-    "   vec4 image_col = texture(image, my_texture);\n"
-    "    color = vec4(my_color, 1.0)* image_col;\n"
-
+    "    vec4 image_col = texture(image, my_texture);\n"
+    "    vec3 sun = vec3(0.0, 1.0, 0.0);\n" // straight above
+    "    float light = max(dot(normalize(my_normal), sun), 0.0);\n"
+    "    color = vec4(my_color * light, 1.0) * image_col;\n"
     "}\n";
 
 int main(void)
@@ -71,65 +77,25 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    Model model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj");
+    Model model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
     printf("points: %d\n", model.count);
     if (model.count == 0)
     {
         fprintf(stderr, "Something went wrong when loading the model\n");
         return 1;
     }
-    // U : LEFT 0 -> RIGHT 1 V: BOTTOM 0 -> TOP 1
-    // clang-format off
-    float cube[] = {
-        //  x      y      z        r       g       b        u      v
-        // Front: red
-         -0.5f,   0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    0.0f,   1.0f, // top left
-         -0.5f,  -0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    0.0f,   0.0f, // bottom left
-          0.5f,   0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    1.0f,   1.0f, // top right
-          0.5f,  -0.5f,   0.5f,    1.0f,   0.0f,   0.0f,    1.0f,   0.0f, // bottom right
-        // Back: green
-         -0.5f,   0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    0.0f,   1.0f, // top left
-         -0.5f,  -0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    0.0f,   0.0f, // bottom left
-          0.5f,   0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    1.0f,   1.0f, // top right
-          0.5f,  -0.5f,  -0.5f,    0.0f,   1.0f,   0.0f,    1.0f,   0.0f, // bottom right
-        // Right: yellow
-          0.5f,   0.5f,   0.5f,    1.0f,   1.0f,   0.0f,    0.0f,   1.0f, // top right front
-          0.5f,  -0.5f,   0.5f,    1.0f,   1.0f,   0.0f,    0.0f,   0.0f, // bottom right front
-          0.5f,   0.5f,  -0.5f,    1.0f,   1.0f,   0.0f,    1.0f,   1.0f, // top right back
-          0.5f,  -0.5f,  -0.5f,    1.0f,   1.0f,   0.0f,    1.0f,   0.0f, // bottom right back
-        // Left: pink
-         -0.5f,   0.5f,   0.5f,    1.0f,  0.28f,  0.78f,    0.0f,   1.0f, // top left front
-         -0.5f,  -0.5f,   0.5f,    1.0f,  0.28f,  0.78f,    0.0f,   0.0f, // bottom left front
-         -0.5f,   0.5f,  -0.5f,    1.0f,  0.28f,  0.78f,    1.0f,   1.0f, // top left back
-         -0.5f,  -0.5f,  -0.5f,    1.0f,  0.28f,  0.78f,    1.0f,   0.0f, // bottom left back
-        // Top: blue
-         -0.5f,   0.5f,   0.5f,    0.0f,   0.0f,  0.78f,    0.0f,   1.0f, // top left front
-          0.5f,   0.5f,   0.5f,    0.0f,   0.0f,  0.78f,    0.0f,   0.0f, // top right front
-         -0.5f,   0.5f,  -0.5f,    0.0f,   0.0f,  0.78f,    1.0f,   1.0f, // top left back
-          0.5f,   0.5f,  -0.5f,    0.0f,   0.0f,  0.78f,    1.0f,   0.0f, // top right back
-        // Down: turquoise
-          0.5f,  -0.5f,   0.5f,    0.0f,  0.88f,  0.88f,    0.0f,   0.0f, // bottom right front
-         -0.5f,  -0.5f,   0.5f,    0.0f,  0.88f,  0.88f,    0.0f,   1.0f, // bottom left front
-          0.5f,  -0.5f,  -0.5f,    0.0f,  0.88f,  0.88f,    1.0f,   0.0f, // bottom right back
-         -0.5f,  -0.5f,  -0.5f,    0.0f,  0.88f,  0.88f,    1.0f,   1.0f, // bottom left back
-    };
-    // clang-format on
-
-    // clang-format off
-    unsigned int indices [] = {
-        //Front -> Back +4 
-        0, 1, 2,  1, 3, 2,
-        4, 5, 6,  5, 7, 6,
-        //Right -> Left + 4 each row
+    unsigned int indices[] = {
+        // Front -> Back +4
+        0, 1, 2, 1, 3, 2,
+        4, 5, 6, 5, 7, 6,
+        // Right -> Left + 4 each row
         8, 9, 10, 9, 11, 10,
         12, 13, 14, 13, 15, 14,
-        //Top -> Down  + 4 each row
-        16,  17, 18, 17, 19, 18,
-        20, 21, 22, 21, 23, 22
-    };
+        // Top -> Down  + 4 each row
+        16, 17, 18, 17, 19, 18,
+        20, 21, 22, 21, 23, 22};
     // clang-format on
-    unsigned int square = create_mesh(cube, sizeof(cube), indices, sizeof(indices));
-    unsigned int model_mesh = create_mesh(model.vertices, model.count * 8 * sizeof(float), indices, sizeof(indices));
+    unsigned int model_mesh = create_mesh(model.vertices, model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
     {
@@ -239,11 +205,7 @@ int main(void)
         glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
-        for (int p = 0; p < model.part_count; p++)
-        {
-            glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
-            glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
-        }
+
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,
@@ -271,7 +233,11 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
         glUniform3f(place_location, 1.0f, 0.0f, 0.0f); // cube 1 goes here
-        // glDrawArrays(GL_TRIANGLES, 0, model.count);
+        for (int p = 0; p < model.part_count; p++)
+        {
+            glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
+            glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
+        }
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

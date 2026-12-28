@@ -17,7 +17,7 @@ typedef struct
     float v;
 } Uv;
 
-Model load_model(const char *path)
+Model load_model(const char *path, const char *folder)
 {
     Model model = {0}; // the card
     FILE *file = fopen(path, "r");
@@ -54,9 +54,10 @@ Model load_model(const char *path)
     float x = 0, y = 0, z = 0, u_c = 0, v_c = 0;
     Corner *corners = malloc(v_count * sizeof(Corner));
     Uv *uv_coordinates = malloc(vt_count * sizeof(Uv));
+    Corner *normals = malloc(vn_count * sizeof(Corner));
     model.part_count = part_count;
     model.parts = malloc(part_count * sizeof(Part));
-    model.vertices = malloc(f_count * 3 * 8 * sizeof(float)); // the list
+    model.vertices = malloc(f_count * 3 * 11 * sizeof(float)); // the list
     model.count = f_count * 3;
 
     v_count = 0;
@@ -83,12 +84,19 @@ Model load_model(const char *path)
                    &v[1], &vt[1], &vn[1],
                    &v[2], &vt[2], &vn[2]);
             f_count++;
-            model.parts[part_count - 1].count += 3;
+            if (part_count == 0)
+            {
+                model.parts[0].start = 0;
+                model.parts[0].count = 0;
+                model.parts[0].texture = 0; // no image
+                part_count++;               // the wagon is open!
+            }
+            model.parts[part_count - 1].count += 3; // always, for everybody
             for (int k = 0; k < 3; k++)
             {
                 Corner c = corners[v[k] - 1];
                 Uv t = uv_coordinates[vt[k] - 1];
-
+                Corner normal = normals[vn[k] - 1];
                 // printf("%f %f %f   %f %f\n", c.x, c.y, c.z, t.u, t.v);
                 model.vertices[n++] = c.x;
                 model.vertices[n++] = c.y;
@@ -98,10 +106,17 @@ Model load_model(const char *path)
                 model.vertices[n++] = 1;
                 model.vertices[n++] = t.u;
                 model.vertices[n++] = t.v;
+                model.vertices[n++] = normal.x;
+                model.vertices[n++] = normal.y;
+                model.vertices[n++] = normal.z;
             }
         }
         else if (strncmp(line, "vn ", 2) == 0)
         {
+            sscanf(line, "vn %f %f %f", &x, &y, &z);
+            normals[vn_count].x = x;
+            normals[vn_count].y = y;
+            normals[vn_count].z = z;
             vn_count++;
         }
         else if (strncmp(line, "vt ", 2) == 0)
@@ -120,7 +135,7 @@ Model load_model(const char *path)
             model.parts[part_count].start = f_count * 3;
             model.parts[part_count].count = 0;
             char image_path[512];
-            snprintf(image_path, sizeof(image_path), "../assets/models/turok/soldierBackpack/Textures/%s.png", name);
+            snprintf(image_path, sizeof(image_path), "%s/%s.png", folder, name);
             model.parts[part_count].texture = load_texture(image_path);
             part_count++;
         }
@@ -133,5 +148,6 @@ Model load_model(const char *path)
     // printf("f[0]: %d/%d/%d %d/%d/%d %d/%d/%d\n", v[0], vt[0], vn[0], v[1], vt[1], vn[1], v[2], vt[2], vn[2]);
     free(corners);
     free(uv_coordinates);
+    free(normals);
     return model;
 }

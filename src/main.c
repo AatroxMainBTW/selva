@@ -22,6 +22,7 @@ static const char *vertex_source =
     "out vec3 my_color;\n" // just below
     "out vec2 my_texture;\n"
     "out vec3 my_normal;\n"
+    "out vec3 to_lamp;\n"
     "uniform float eye_z;\n"
     "uniform float eye_y;\n"
     "uniform float eye_x;\n"
@@ -36,6 +37,7 @@ static const char *vertex_source =
     "    gl_Position = vec4(seen.x * 2.0, seen.y * 2.0, distance - 0.2, distance);\n" // on the screen
     "    my_color = corner_color;\n"
     "    my_texture = texture_s;\n"
+    "    to_lamp = vec3(eye_x, eye_y, eye_z) - turned;\n"
 
     "}\n";
 
@@ -45,11 +47,15 @@ static const char *fragment_source =
     "in vec3 my_color;\n"
     "in vec2 my_texture;\n"
     "in vec3 my_normal;\n"
+    "in vec3 to_lamp;\n"
     "uniform sampler2D image;\n"
     "void main() {\n"
     "    vec4 image_col = texture(image, my_texture);\n"
-    "    vec3 sun = vec3(0.0, 1.0, 0.0);\n" // straight above
-    "    float light = max(dot(normalize(my_normal), sun), 0.0);\n"
+    "    vec3 sun = normalize(to_lamp);\n"                          // which way is the lamp
+    "    float light = max(dot(normalize(my_normal), sun), 0.0);\n" // does this spot face it?
+    "    float far = length(to_lamp);\n"
+    "    light = light / far;\n"         // the further, the weaker
+    "    light = 0.05 + light * 0.95;\n" // never completely black
     "    color = vec4(my_color * light, 1.0) * image_col;\n"
     "}\n";
 

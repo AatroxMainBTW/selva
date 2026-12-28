@@ -3,7 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "model.h"
-
+#include "texture.h"
 typedef struct
 {
     float x;
@@ -14,15 +14,17 @@ typedef struct
 typedef struct
 {
     float u;
-    float v
+    float v;
 } Uv;
 
 Model load_model(const char *path)
 {
     Model model = {0}; // the card
     FILE *file = fopen(path, "r");
+    if (file == NULL)
+        return model;
     char line[256];
-    int v_count = 0, vt_count = 0, f_count = 0, vn_count = 0;
+    int v_count = 0, vt_count = 0, f_count = 0, vn_count = 0, part_count = 0;
     int v[3], vt[3], vn[3];
     // First loop to get the count of parameters then we do a second one after initializing the structs
     while (fgets(line, sizeof(line), file) != NULL)
@@ -43,11 +45,17 @@ Model load_model(const char *path)
         {
             vt_count++;
         }
+        else if (strncmp(line, "usemtl ", 2) == 0)
+        {
+            part_count++;
+        }
     }
 
     float x = 0, y = 0, z = 0, u_c = 0, v_c = 0;
     Corner *corners = malloc(v_count * sizeof(Corner));
     Uv *uv_coordinates = malloc(vt_count * sizeof(Uv));
+    model.part_count = part_count;
+    model.parts = malloc(part_count * sizeof(Part));
     model.vertices = malloc(f_count * 3 * 8 * sizeof(float)); // the list
     model.count = f_count * 3;
 
@@ -55,6 +63,7 @@ Model load_model(const char *path)
     vt_count = 0;
     vn_count = 0;
     f_count = 0;
+    part_count = 0;
     int n = 0;
     rewind(file);
 
@@ -74,6 +83,7 @@ Model load_model(const char *path)
                    &v[1], &vt[1], &vn[1],
                    &v[2], &vt[2], &vn[2]);
             f_count++;
+            model.parts[part_count - 1].count += 3;
             for (int k = 0; k < 3; k++)
             {
                 Corner c = corners[v[k] - 1];
@@ -100,6 +110,19 @@ Model load_model(const char *path)
             uv_coordinates[vt_count].u = u_c;
             uv_coordinates[vt_count].v = v_c;
             vt_count++;
+        }
+        else if (strncmp(line, "usemtl ", 2) == 0)
+        {
+            char name[128];                     // a place for the word
+            sscanf(line, "usemtl %127s", name); // take the word after "usemtl"
+            printf("image: %s\n", name);        // look at it
+
+            model.parts[part_count].start = f_count * 3;
+            model.parts[part_count].count = 0;
+            char image_path[512];
+            snprintf(image_path, sizeof(image_path), "../assets/models/turok/soldierBackpack/Textures/%s.png", name);
+            model.parts[part_count].texture = load_texture(image_path);
+            part_count++;
         }
     }
     // printf("v_count: %d\nvt_count: %d\nvn_count:%d\nf_count: %d\n", v_count, vt_count, vn_count, f_count);

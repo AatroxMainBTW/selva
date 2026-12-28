@@ -71,14 +71,11 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    unsigned int texture_backpack = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_shtguntroopsoid_body.png");
-    unsigned int texture_body = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_troopsoid_body.png");
-    unsigned int texture_head = load_texture("../assets/models/turok/soldierBackpack/Textures/gec_ds_troopsoid_head.png");
-
     Model model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj");
     printf("points: %d\n", model.count);
-    if (texture_backpack == 0 || texture_body == 0 || texture_head == 0)
+    if (model.count == 0)
     {
+        fprintf(stderr, "Something went wrong when loading the model\n");
         return 1;
     }
     // U : LEFT 0 -> RIGHT 1 V: BOTTOM 0 -> TOP 1
@@ -242,12 +239,11 @@ int main(void)
         glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
-        glBindTexture(GL_TEXTURE_2D, texture_backpack);
-        glDrawArrays(GL_TRIANGLES, 0, 252);
-        glBindTexture(GL_TEXTURE_2D, texture_body);
-        glDrawArrays(GL_TRIANGLES, 252, 1425);
-        glBindTexture(GL_TEXTURE_2D, texture_head);
-        glDrawArrays(GL_TRIANGLES, 1677, 2166);
+        for (int p = 0; p < model.part_count; p++)
+        {
+            glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
+            glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
+        }
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,

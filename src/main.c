@@ -85,6 +85,7 @@ int main(void)
     glfwMakeContextCurrent(window);
     Model raptor = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
     Model sleg = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
+    Model terrain = load_model("../assets/models/testGround.obj", "../assets/models/");
 
     printf("points: %d\n", raptor.count);
     if (raptor.count == 0 || sleg.count == 0)
@@ -105,6 +106,7 @@ int main(void)
     // clang-format on
     unsigned int raptor_mesh = create_mesh(raptor.vertices, raptor.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int sleg_mesh = create_mesh(sleg.vertices, sleg.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int terrain_mesh = create_mesh(terrain.vertices, terrain.count * 11 * sizeof(float), indices, sizeof(indices));
 
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
@@ -243,6 +245,8 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
         draw_model(raptor, raptor_mesh, place_location, 1.0f, 0.0f, 0.0f);
         draw_model(sleg, sleg_mesh, place_location, -2.0f, 0.0f, 0.0f);
+        draw_model(terrain, terrain_mesh, place_location, 0.0f, 0.0f, 0.0f);
+
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

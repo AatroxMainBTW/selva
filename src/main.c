@@ -10,7 +10,7 @@
 Before the loop, I prepare: points in the VBO, notes in the VAO, image in the texture.
 In the loop, I say "draw", and the shaders do the rest.
 */
-
+static void draw_model(Model model, unsigned int mesh, int place_location, float x, float y, float z);
 static const char *vertex_source =
     "#version 330 core\n"
     "layout (location = 0) in vec3 position;\n"
@@ -54,7 +54,7 @@ static const char *fragment_source =
     "    vec3 sun = normalize(to_lamp);\n"                          // which way is the lamp
     "    float light = max(dot(normalize(my_normal), sun), 0.0);\n" // does this spot face it?
     "    float far = length(to_lamp);\n"
-    "    light = light / far;\n"         // the further, the weaker
+    "    light = light * 4.0 / far;\n"   // the further, the weaker
     "    light = 0.05 + light * 0.95;\n" // never completely black
     "    color = vec4(my_color * light, 1.0) * image_col;\n"
     "}\n";
@@ -83,9 +83,11 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    Model model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
-    printf("points: %d\n", model.count);
-    if (model.count == 0)
+    Model raptor = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
+    Model sleg = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
+
+    printf("points: %d\n", raptor.count);
+    if (raptor.count == 0 || sleg.count == 0)
     {
         fprintf(stderr, "Something went wrong when loading the model\n");
         return 1;
@@ -101,7 +103,9 @@ int main(void)
         16, 17, 18, 17, 19, 18,
         20, 21, 22, 21, 23, 22};
     // clang-format on
-    unsigned int model_mesh = create_mesh(model.vertices, model.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int raptor_mesh = create_mesh(raptor.vertices, raptor.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int sleg_mesh = create_mesh(sleg.vertices, sleg.count * 11 * sizeof(float), indices, sizeof(indices));
+
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
     {
@@ -148,7 +152,6 @@ int main(void)
         // glBindVertexArray(square); // and these points
         //  Send the position to the vertex shader to make it move
         //  sinf(time * speed) * distance
-        glBindVertexArray(model_mesh); // and these points
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
@@ -238,15 +241,23 @@ int main(void)
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-        glUniform3f(place_location, 1.0f, 0.0f, 0.0f); // cube 1 goes here
-        for (int p = 0; p < model.part_count; p++)
-        {
-            glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
-            glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
-        }
+        draw_model(raptor, raptor_mesh, place_location, 1.0f, 0.0f, 0.0f);
+        draw_model(sleg, sleg_mesh, place_location, -2.0f, 0.0f, 0.0f);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
     glfwTerminate();
     return 0;
+}
+
+static void draw_model(Model model, unsigned int mesh, int place_location, float x, float y, float z)
+{
+    glBindVertexArray(mesh); // and these points
+
+    glUniform3f(place_location, x, y, z); // cube 1 goes here
+    for (int p = 0; p < model.part_count; p++)
+    {
+        glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
+        glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
+    }
 }

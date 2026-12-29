@@ -6,11 +6,11 @@
 #include "texture.h"
 #include "mesh.h"
 #include "model.h"
+#include "entity.h"
 /*
 Before the loop, I prepare: points in the VBO, notes in the VAO, image in the texture.
 In the loop, I say "draw", and the shaders do the rest.
 */
-static void draw_model(Model model, unsigned int mesh, int place_location, float x, float y, float z);
 static const char *vertex_source =
     "#version 330 core\n"
     "layout (location = 0) in vec3 position;\n"
@@ -83,12 +83,14 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    Model raptor = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
-    Model sleg = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
-    Model terrain = load_model("../assets/models/testGround.obj", "../assets/models/");
-
-    printf("points: %d\n", raptor.count);
-    if (raptor.count == 0 || sleg.count == 0)
+    Model raptor_model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
+    Model sleg_model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
+    Model terrain_model = load_model("../assets/models/testGround.obj", "../assets/models/");
+    entity_t raptor_entity;
+    entity_t sleg_entity;
+    entity_t terrain_entity;
+    printf("points: %d\n", raptor_model.count);
+    if (raptor_model.count == 0 || sleg_model.count == 0)
     {
         fprintf(stderr, "Something went wrong when loading the model\n");
         return 1;
@@ -104,9 +106,12 @@ int main(void)
         16, 17, 18, 17, 19, 18,
         20, 21, 22, 21, 23, 22};
     // clang-format on
-    unsigned int raptor_mesh = create_mesh(raptor.vertices, raptor.count * 11 * sizeof(float), indices, sizeof(indices));
-    unsigned int sleg_mesh = create_mesh(sleg.vertices, sleg.count * 11 * sizeof(float), indices, sizeof(indices));
-    unsigned int terrain_mesh = create_mesh(terrain.vertices, terrain.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int raptor_mesh = create_mesh(raptor_model.vertices, raptor_model.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int sleg_mesh = create_mesh(sleg_model.vertices, sleg_model.count * 11 * sizeof(float), indices, sizeof(indices));
+    unsigned int terrain_mesh = create_mesh(terrain_model.vertices, terrain_model.count * 11 * sizeof(float), indices, sizeof(indices));
+    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 1.0f);
+    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 1.0f);
+    init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
 
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
@@ -137,6 +142,8 @@ int main(void)
     glfwGetCursorPos(window, &last_x, &last_y);
 
     //  the loop
+    entity_t entities[] = {raptor_entity, sleg_entity, terrain_entity};
+    int entity_count = sizeof(entities) / sizeof(entities[0]);
     while (!glfwWindowShouldClose(window))
     {
 
@@ -155,6 +162,8 @@ int main(void)
         //  Send the position to the vertex shader to make it move
         //  sinf(time * speed) * distance
 
+        float old_x = camera_x;
+        float old_z = camera_z;
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
             camera_x += cosf(to_radians(look_angle_x)) * 0.02f;
@@ -211,9 +220,21 @@ int main(void)
         {
             camera_y -= 0.02f;
         }
-        clamp(&camera_x, -5, 5);
-        clamp(&camera_z, -10, 10);
+        clamp(&camera_x, -19, 19);
+        clamp(&camera_z, -19, 19);
+        clamp(&camera_y, 1.6, 20);
         glUniform1f(camera_location_x, camera_x);
+        for (int i = 0; i < entity_count; i++)
+        {
+            float dx = camera_x - entities[i].x;
+            float dz = camera_z - entities[i].z;
+            float distance = sqrtf(dx * dx + dz * dz);
+            if (distance < entities[i].collision_radius)
+            {
+                camera_x = old_x;
+                camera_z = old_z;
+            }
+        }
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
 
@@ -243,25 +264,13 @@ int main(void)
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-        draw_model(raptor, raptor_mesh, place_location, 1.0f, 0.0f, 0.0f);
-        draw_model(sleg, sleg_mesh, place_location, -2.0f, 0.0f, 0.0f);
-        draw_model(terrain, terrain_mesh, place_location, 0.0f, 0.0f, 0.0f);
+        draw_model(raptor_entity, place_location);
+        draw_model(sleg_entity, place_location);
+        draw_model(terrain_entity, place_location);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
     glfwTerminate();
     return 0;
-}
-
-static void draw_model(Model model, unsigned int mesh, int place_location, float x, float y, float z)
-{
-    glBindVertexArray(mesh); // and these points
-
-    glUniform3f(place_location, x, y, z); // cube 1 goes here
-    for (int p = 0; p < model.part_count; p++)
-    {
-        glBindTexture(GL_TEXTURE_2D, model.parts[p].texture);
-        glDrawArrays(GL_TRIANGLES, model.parts[p].start, model.parts[p].count);
-    }
 }

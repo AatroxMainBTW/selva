@@ -83,9 +83,9 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
-    Model raptor_model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
-    Model sleg_model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
-    Model terrain_model = load_model("../assets/models/testGround.obj", "../assets/models/");
+    model_t raptor_model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
+    model_t sleg_model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
+    model_t terrain_model = load_model("../assets/models/testGround.obj", "../assets/models/");
     entity_t raptor_entity;
     entity_t sleg_entity;
     entity_t terrain_entity;
@@ -109,8 +109,8 @@ int main(void)
     unsigned int raptor_mesh = create_mesh(raptor_model.vertices, raptor_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int sleg_mesh = create_mesh(sleg_model.vertices, sleg_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int terrain_mesh = create_mesh(terrain_model.vertices, terrain_model.count * 11 * sizeof(float), indices, sizeof(indices));
-    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 1.0f);
-    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 1.0f);
+    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 0.7f);
+    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 0.7f);
     init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
 
     unsigned int program = create_program(vertex_source, fragment_source);

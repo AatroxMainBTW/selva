@@ -9,17 +9,17 @@ typedef struct
     float x;
     float y;
     float z;
-} Corner;
+} corner_t;
 
 typedef struct
 {
     float u;
     float v;
-} Uv;
+} uv_t;
 
-Model load_model(const char *path, const char *folder)
+model_t load_model(const char *path, const char *folder)
 {
-    Model model = {0}; // the card
+    model_t model = {0}; // the card
     FILE *file = fopen(path, "r");
     if (file == NULL)
         return model;
@@ -52,11 +52,11 @@ Model load_model(const char *path, const char *folder)
     }
 
     float x = 0, y = 0, z = 0, u_c = 0, v_c = 0;
-    Corner *corners = malloc(v_count * sizeof(Corner));
-    Uv *uv_coordinates = malloc(vt_count * sizeof(Uv));
-    Corner *normals = malloc(vn_count * sizeof(Corner));
+    corner_t *corners = malloc(v_count * sizeof(corner_t));
+    uv_t *uv_coordinates = malloc(vt_count * sizeof(uv_t));
+    corner_t *normals = malloc(vn_count * sizeof(corner_t));
     model.part_count = part_count;
-    model.parts = malloc(part_count * sizeof(Part));
+    model.parts = malloc(part_count * sizeof(part_t));
     model.vertices = malloc(f_count * 3 * 11 * sizeof(float)); // the list
     model.count = f_count * 3;
 
@@ -94,9 +94,9 @@ Model load_model(const char *path, const char *folder)
             model.parts[part_count - 1].count += 3; // always, for everybody
             for (int k = 0; k < 3; k++)
             {
-                Corner c = corners[v[k] - 1];
-                Uv t = uv_coordinates[vt[k] - 1];
-                Corner normal = normals[vn[k] - 1];
+                corner_t c = corners[v[k] - 1];
+                uv_t t = uv_coordinates[vt[k] - 1];
+                corner_t normal = normals[vn[k] - 1];
                 // printf("%f %f %f   %f %f\n", c.x, c.y, c.z, t.u, t.v);
                 model.vertices[n++] = c.x;
                 model.vertices[n++] = c.y;

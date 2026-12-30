@@ -4,13 +4,13 @@ typedef struct
     int start;
     int count;
     unsigned int texture;
-} Part;
+} part_t;
 typedef struct
 {
     float *vertices; // the finished list
     int count;       // how many points: 36 for the cube
     int part_count;
-    Part *parts;
-} Model;
+    part_t *parts;
+} model_t;
 
-Model load_model(const char *path, const char *folder);
+model_t load_model(const char *path, const char *folder);

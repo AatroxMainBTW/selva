@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include "entity.h"
 
-void init_entity(entity_t *entity, Model model, int mesh, float x, float y, float z, float radius)
+void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z, float radius)
 {
     entity->mesh = mesh;
     entity->model = model;

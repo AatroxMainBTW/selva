@@ -29,8 +29,9 @@ static const char *vertex_source =
     "uniform mat3 look_y;\n"
     "uniform mat3 look_x;\n"
     "uniform vec3 place;\n"
+    "uniform float size;\n"
     "void main() {\n"
-    "    vec3 turned = rotation_y * rotation_x * position + place;\n" // turn the cube
+    "    vec3 turned = (rotation_y * rotation_x * position * size) + place;\n" // turn the cube
     "my_normal = rotation_y * rotation_x * normals;\n"
     "    vec3 seen = look_x * look_y * (turned - vec3(eye_x, eye_y, eye_z));\n"       // compared to me
     "    float distance = -seen.z;\n"                                                 // how far
@@ -112,7 +113,7 @@ int main(void)
     init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 0.7f);
     init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 0.7f);
     init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
-
+    sleg_entity.size = 3.0f;
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
     {
@@ -134,6 +135,7 @@ int main(void)
     int camera_location_x = glGetUniformLocation(program, "eye_x");
     int camera_location_y = glGetUniformLocation(program, "eye_y");
     int camera_location_z = glGetUniformLocation(program, "eye_z");
+    int size_location = glGetUniformLocation(program, "size");
     int place_location = glGetUniformLocation(program, "place");
     glEnable(GL_DEPTH_TEST);
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -237,7 +239,6 @@ int main(void)
         }
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
-
         float transform[] = {
             cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
             0, 1, 0,
@@ -264,9 +265,9 @@ int main(void)
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-        draw_model(raptor_entity, place_location);
-        draw_model(sleg_entity, place_location);
-        draw_model(terrain_entity, place_location);
+        draw_model(raptor_entity, place_location, size_location);
+        draw_model(sleg_entity, place_location, size_location);
+        draw_model(terrain_entity, place_location, size_location);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

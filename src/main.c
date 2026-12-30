@@ -146,6 +146,10 @@ int main(void)
     //  the loop
     entity_t entities[] = {raptor_entity, sleg_entity, terrain_entity};
     int entity_count = sizeof(entities) / sizeof(entities[0]);
+
+    model_t circle_model = load_model("../assets/models/circle.obj", "../assets/models/");
+    int circle_mesh = create_mesh(circle_model.vertices, circle_model.count * 11 * sizeof(float), indices, sizeof(indices));
+    entity_t circle_entity;
     while (!glfwWindowShouldClose(window))
     {
 
@@ -166,6 +170,7 @@ int main(void)
 
         float old_x = camera_x;
         float old_z = camera_z;
+
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
             camera_x += cosf(to_radians(look_angle_x)) * 0.02f;
@@ -222,21 +227,34 @@ int main(void)
         {
             camera_y -= 0.02f;
         }
+        if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+        {
+            circle_entity.mesh = circle_mesh;
+            circle_entity.model = circle_model;
+            for (int i = 0; i < entity_count; i++)
+            {
+                circle_entity.x = entities[i].x;
+                circle_entity.z = entities[i].z;
+                circle_entity.y = 0.02f;
+                circle_entity.size = entities[i].collision_radius * entities[i].size;
+                draw_model(circle_entity, place_location, size_location);
+            }
+        }
         clamp(&camera_x, -19, 19);
         clamp(&camera_z, -19, 19);
         clamp(&camera_y, 1.6, 20);
-        glUniform1f(camera_location_x, camera_x);
         for (int i = 0; i < entity_count; i++)
         {
             float dx = camera_x - entities[i].x;
             float dz = camera_z - entities[i].z;
             float distance = sqrtf(dx * dx + dz * dz);
-            if (distance < entities[i].collision_radius)
+            if (distance < entities[i].collision_radius * entities[i].size)
             {
                 camera_x = old_x;
                 camera_z = old_z;
             }
         }
+        glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
         float transform[] = {

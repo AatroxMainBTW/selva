@@ -110,10 +110,14 @@ int main(void)
     unsigned int raptor_mesh = create_mesh(raptor_model.vertices, raptor_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int sleg_mesh = create_mesh(sleg_model.vertices, sleg_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int terrain_mesh = create_mesh(terrain_model.vertices, terrain_model.count * 11 * sizeof(float), indices, sizeof(indices));
-    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 0.7f);
-    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 0.7f);
-    init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
-    sleg_entity.size = 3.0f;
+    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f);
+    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f);
+    init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f);
+    // sleg_entity.size = 3.0f;
+    add_circle(&raptor_entity, 0.0f, -1.8f, 1.0f);
+    add_circle(&raptor_entity, 0.0f, 0.5f, 1.0f);
+    add_circle(&raptor_entity, 0.0f, 3.5f, 1.0f);
+    add_circle(&sleg_entity, 0.0f, 0.0f, 1.0f); // just one, on himself
     unsigned int program = create_program(vertex_source, fragment_source);
     if (program == 0)
     {
@@ -122,7 +126,7 @@ int main(void)
     // gget position of the program
     float camera_x = 0.0f;
     float camera_y = 0.0f;
-    float camera_z = 3.0f;
+    float camera_z = 5.0f;
     int rotation_location_x = glGetUniformLocation(program, "rotation_x");
     int rotation_location_y = glGetUniformLocation(program, "rotation_y");
 
@@ -227,33 +231,24 @@ int main(void)
         {
             camera_y -= 0.02f;
         }
-        if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+
+        for (int i = 0; i < entity_count; i++)
         {
-            circle_entity.mesh = circle_mesh;
-            circle_entity.model = circle_model;
-            for (int i = 0; i < entity_count; i++)
+            for (int c = 0; c < entities[i].circle_count; c++) // each of his circles
             {
-                circle_entity.x = entities[i].x;
-                circle_entity.z = entities[i].z;
-                circle_entity.y = 0.02f;
-                circle_entity.size = entities[i].collision_radius * entities[i].size;
-                draw_model(circle_entity, place_location, size_location);
+                float dx = camera_x - (entities[i].x + entities[i].circles[c].far_x * entities[i].size);
+                float dz = camera_z - (entities[i].z + entities[i].circles[c].far_z * entities[i].size);
+                float distance = sqrtf(dx * dx + dz * dz);
+                if (distance < entities[i].circles[c].radius * entities[i].size)
+                {
+                    camera_x = old_x;
+                    camera_z = old_z;
+                }
             }
         }
         clamp(&camera_x, -19, 19);
         clamp(&camera_z, -19, 19);
         clamp(&camera_y, 1.6, 20);
-        for (int i = 0; i < entity_count; i++)
-        {
-            float dx = camera_x - entities[i].x;
-            float dz = camera_z - entities[i].z;
-            float distance = sqrtf(dx * dx + dz * dz);
-            if (distance < entities[i].collision_radius * entities[i].size)
-            {
-                camera_x = old_x;
-                camera_z = old_z;
-            }
-        }
         glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
@@ -286,7 +281,22 @@ int main(void)
         draw_model(raptor_entity, place_location, size_location);
         draw_model(sleg_entity, place_location, size_location);
         draw_model(terrain_entity, place_location, size_location);
-
+        if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+        {
+            circle_entity.mesh = circle_mesh;
+            circle_entity.model = circle_model;
+            for (int i = 0; i < entity_count; i++) // each monster
+            {
+                for (int c = 0; c < entities[i].circle_count; c++) // each of his circles
+                {
+                    circle_entity.x = entities[i].x + entities[i].circles[c].far_x;
+                    circle_entity.z = entities[i].z + entities[i].circles[c].far_z;
+                    circle_entity.y = 0.02f;
+                    circle_entity.size = entities[i].circles[c].radius * entities[i].size;
+                    draw_model(circle_entity, place_location, size_location);
+                }
+            }
+        }
         glfwSwapBuffers(window);
         glfwPollEvents();
     }

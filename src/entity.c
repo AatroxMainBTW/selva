@@ -4,12 +4,12 @@
 #include <stdlib.h>
 #include "entity.h"
 
-void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z, float radius)
+void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z)
 {
     entity->mesh = mesh;
     entity->model = model;
     entity->shape = CIRCLE;
-    entity->collision_radius = radius;
+    entity->circle_count = 0;
     entity->x = x;
     entity->y = y;
     entity->z = z;
@@ -26,4 +26,15 @@ void draw_model(entity_t entity, int place_location, int size_location)
         glBindTexture(GL_TEXTURE_2D, entity.model.parts[p].texture);
         glDrawArrays(GL_TRIANGLES, entity.model.parts[p].start, entity.model.parts[p].count);
     }
+}
+void add_circle(entity_t *entity, float far_x, float far_z, float radius)
+{
+    if (entity->circle_count >= 4)
+    {
+        return;
+    }
+    entity->circles[entity->circle_count].far_x = far_x;
+    entity->circles[entity->circle_count].far_z = far_z;
+    entity->circles[entity->circle_count].radius = radius;
+    entity->circle_count += 1;
 }

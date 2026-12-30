@@ -5,15 +5,25 @@ typedef enum
     CIRCLE,
     RECTANGLE,
 } collision_shape_t;
+
+typedef struct
+{
+    float far_x;
+    float far_z;
+    float radius;
+} collision_circle_t;
+
 typedef struct
 {
     model_t model;
     int mesh;
     float x, y, z;
-    float collision_radius;
+    collision_circle_t circles[4];
+    int circle_count;
     collision_shape_t shape;
     float size; // its the scale lil bro
 } entity_t;
 
-void init_entity(entity_t *entity_t, model_t model, int mesh, float x, float y, float z, float radius);
+void init_entity(entity_t *entity_t, model_t model, int mesh, float x, float y, float z);
 void draw_model(entity_t entity, int place_location, int size_location);
+void add_circle(entity_t *entity, float far_x, float far_z, float radius);

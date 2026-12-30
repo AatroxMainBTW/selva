@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 #include "entity.h"
 
 void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z)
@@ -37,4 +38,27 @@ void add_circle(entity_t *entity, float far_x, float far_z, float radius)
     entity->circles[entity->circle_count].far_z = far_z;
     entity->circles[entity->circle_count].radius = radius;
     entity->circle_count += 1;
+}
+
+int is_blocked(entity_t *entities, int entity_count, float x, float z)
+{
+    // your two for loops, copied from main.c
+    //     camera_x  →  x
+    //     camera_z  →  z
+    //     inside the if:  return 1;     (yes, blocked)
+    for (int i = 0; i < entity_count; i++)
+    {
+        for (int c = 0; c < entities[i].circle_count; c++) // each of his circles
+        {
+            float dx = x - (entities[i].x + entities[i].circles[c].far_x * entities[i].size);
+            float dz = z - (entities[i].z + entities[i].circles[c].far_z * entities[i].size);
+            float distance = sqrtf(dx * dx + dz * dz);
+            if (distance < entities[i].circles[c].radius * entities[i].size)
+            {
+                return 1;
+            }
+        }
+    }
+
+    return 0; // nobody blocks us
 }

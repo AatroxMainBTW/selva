@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <GLFW/glfw3.h>
+#include <stdbool.h>
 #include "maths.h"
 #include "shader.h"
 #include "texture.h"
@@ -154,6 +155,7 @@ int main(void)
     model_t circle_model = load_model("../assets/models/circle.obj", "../assets/models/");
     int circle_mesh = create_mesh(circle_model.vertices, circle_model.count * 11 * sizeof(float), indices, sizeof(indices));
     entity_t circle_entity;
+    bool debug_collision = false;
     while (!glfwWindowShouldClose(window))
     {
 
@@ -231,20 +233,13 @@ int main(void)
         {
             camera_y -= 0.02f;
         }
-
-        for (int i = 0; i < entity_count; i++)
+        if (is_blocked(entities, entity_count, camera_x, old_z))
         {
-            for (int c = 0; c < entities[i].circle_count; c++) // each of his circles
-            {
-                float dx = camera_x - (entities[i].x + entities[i].circles[c].far_x * entities[i].size);
-                float dz = camera_z - (entities[i].z + entities[i].circles[c].far_z * entities[i].size);
-                float distance = sqrtf(dx * dx + dz * dz);
-                if (distance < entities[i].circles[c].radius * entities[i].size)
-                {
-                    camera_x = old_x;
-                    camera_z = old_z;
-                }
-            }
+            camera_x = old_x;
+        }
+        if (is_blocked(entities, entity_count, old_x, camera_z))
+        {
+            camera_z = old_z;
         }
         clamp(&camera_x, -19, 19);
         clamp(&camera_z, -19, 19);
@@ -281,16 +276,19 @@ int main(void)
         draw_model(raptor_entity, place_location, size_location);
         draw_model(sleg_entity, place_location, size_location);
         draw_model(terrain_entity, place_location, size_location);
-        if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_C) == GLFW_TRUE)
         {
+            debug_collision = !debug_collision;
+            //            printf("%s\n", debug_collision ? "true" : "false"); // true
+
             circle_entity.mesh = circle_mesh;
             circle_entity.model = circle_model;
             for (int i = 0; i < entity_count; i++) // each monster
             {
                 for (int c = 0; c < entities[i].circle_count; c++) // each of his circles
                 {
-                    circle_entity.x = entities[i].x + entities[i].circles[c].far_x;
-                    circle_entity.z = entities[i].z + entities[i].circles[c].far_z;
+                    circle_entity.x = entities[i].x + entities[i].circles[c].far_x * entities[i].size;
+                    circle_entity.z = entities[i].z + entities[i].circles[c].far_z * entities[i].size;
                     circle_entity.y = 0.02f;
                     circle_entity.size = entities[i].circles[c].radius * entities[i].size;
                     draw_model(circle_entity, place_location, size_location);

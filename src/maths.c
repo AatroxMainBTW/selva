@@ -17,3 +17,8 @@ float to_radians(float degrees)
 {
     return degrees * 3.14159f / 180.0f;
 }
+
+float to_degrees(float radians)
+{
+    return radians * 180.0f / 3.14159f;
+}

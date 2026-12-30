@@ -29,3 +29,4 @@ void init_entity(entity_t *entity_t, model_t model, int mesh, float x, float y, 
 void draw_model(entity_t entity, int place_location, int size_location, int rotation_location);
 void add_circle(entity_t *entity, float far_x, float far_z, float radius);
 int is_blocked(entity_t *entities, int entity_count, float x, float z);
+void look_at(entity_t *entity, float player_x, float player_z);

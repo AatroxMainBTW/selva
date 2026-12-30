@@ -71,3 +71,10 @@ int is_blocked(entity_t *entities, int entity_count, float x, float z)
 
     return 0; // nobody blocks us
 }
+
+void look_at(entity_t *entity, float player_x, float player_z)
+{
+    float dx = entity->x - player_x;
+    float dz = entity->z - player_z;
+    entity->angle = to_degrees(atan2f(dx, dz));
+}

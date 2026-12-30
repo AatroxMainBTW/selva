@@ -114,7 +114,7 @@ int main(void)
     init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 90.0f);
     init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 0.0f);
     init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
-    // sleg_entity.size = 3.0f;
+    raptor_entity.size = 0.5f;
     add_circle(&raptor_entity, 0.0f, -1.8f, 1.0f);
     add_circle(&raptor_entity, 0.0f, 0.5f, 1.0f);
     add_circle(&raptor_entity, 0.0f, 3.5f, 1.0f);
@@ -273,9 +273,12 @@ int main(void)
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-        draw_model(raptor_entity, place_location, size_location, rotation_location_x);
-        draw_model(sleg_entity, place_location, size_location, rotation_location_x);
-        draw_model(terrain_entity, place_location, size_location, rotation_location_x);
+        look_at(&entities[0], camera_x, camera_z);
+
+        for (int i = 0; i < entity_count; i++)
+        {
+            draw_model(entities[i], place_location, size_location, rotation_location_x);
+        }
         if (glfwGetKey(window, GLFW_KEY_C) == GLFW_TRUE)
         {
             debug_collision = !debug_collision;
@@ -283,6 +286,7 @@ int main(void)
 
             circle_entity.mesh = circle_mesh;
             circle_entity.model = circle_model;
+            circle_entity.angle = 0.0f;
             for (int i = 0; i < entity_count; i++) // each monster
             {
                 for (int c = 0; c < entities[i].circle_count; c++) // each of his circles

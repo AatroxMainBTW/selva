@@ -111,9 +111,9 @@ int main(void)
     unsigned int raptor_mesh = create_mesh(raptor_model.vertices, raptor_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int sleg_mesh = create_mesh(sleg_model.vertices, sleg_model.count * 11 * sizeof(float), indices, sizeof(indices));
     unsigned int terrain_mesh = create_mesh(terrain_model.vertices, terrain_model.count * 11 * sizeof(float), indices, sizeof(indices));
-    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f);
-    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f);
-    init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f);
+    init_entity(&raptor_entity, raptor_model, raptor_mesh, 1.0f, 0.0f, 0.0f, 90.0f);
+    init_entity(&sleg_entity, sleg_model, sleg_mesh, -2.0f, 0.0f, 0.0f, 0.0f);
+    init_entity(&terrain_entity, terrain_model, terrain_mesh, 0.0f, 0.0f, 0.0f, 0.0f);
     // sleg_entity.size = 3.0f;
     add_circle(&raptor_entity, 0.0f, -1.8f, 1.0f);
     add_circle(&raptor_entity, 0.0f, 0.5f, 1.0f);
@@ -132,7 +132,6 @@ int main(void)
     int rotation_location_x = glGetUniformLocation(program, "rotation_x");
     int rotation_location_y = glGetUniformLocation(program, "rotation_y");
 
-    float horse_rotation_x = 0.0f;
     float horse_rotation_y = 0.0f;
     float look_angle_x = 0.0f, look_angle_y = 0.0f;
     int camera_rotation_y = glGetUniformLocation(program, "look_y");
@@ -198,14 +197,7 @@ int main(void)
             camera_x -= sinf(to_radians(look_angle_x)) * 0.02f;
             camera_z += cosf(to_radians(look_angle_x)) * 0.02f;
         }
-        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-        {
-            horse_rotation_x += 2.0f;
-        }
-        else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-        {
-            horse_rotation_x -= 2.0f;
-        }
+
         if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
         {
             horse_rotation_y += 2.0f;
@@ -261,11 +253,6 @@ int main(void)
         glUniform1f(camera_location_x, camera_x);
         glUniform1f(camera_location_y, camera_y);
         glUniform1f(camera_location_z, camera_z);
-        float transform[] = {
-            cosf(to_radians((horse_rotation_x))), 0, -sinf(to_radians((horse_rotation_x))), // tip of the red arrow
-            0, 1, 0,
-            sinf(to_radians((horse_rotation_x))), 0, cosf(to_radians((horse_rotation_x))) // tip of the green arrow
-        };
 
         float nod[] = {
             1, 0, 0, // tip of the red arrow
@@ -282,14 +269,13 @@ int main(void)
             0, cosf(to_radians((look_angle_y))), sinf(to_radians((look_angle_y))),
             0, -sinf(to_radians((look_angle_y))), cosf(to_radians((look_angle_y))) // tip of the green arrow
         };
-        glUniformMatrix3fv(rotation_location_x, 1, GL_FALSE, transform);
         glUniformMatrix3fv(rotation_location_y, 1, GL_FALSE, nod);
 
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
-        draw_model(raptor_entity, place_location, size_location);
-        draw_model(sleg_entity, place_location, size_location);
-        draw_model(terrain_entity, place_location, size_location);
+        draw_model(raptor_entity, place_location, size_location, rotation_location_x);
+        draw_model(sleg_entity, place_location, size_location, rotation_location_x);
+        draw_model(terrain_entity, place_location, size_location, rotation_location_x);
         if (glfwGetKey(window, GLFW_KEY_C) == GLFW_TRUE)
         {
             debug_collision = !debug_collision;
@@ -305,7 +291,7 @@ int main(void)
                     circle_entity.z = entities[i].z + entities[i].circles[c].far_z * entities[i].size;
                     circle_entity.y = 0.02f;
                     circle_entity.size = entities[i].circles[c].radius * entities[i].size;
-                    draw_model(circle_entity, place_location, size_location);
+                    draw_model(circle_entity, place_location, size_location, rotation_location_x);
                 }
             }
         }

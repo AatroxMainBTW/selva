@@ -3,9 +3,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include "maths.h"
 #include "entity.h"
 
-void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z)
+void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z, float angle)
 {
     entity->mesh = mesh;
     entity->model = model;
@@ -15,12 +16,20 @@ void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, fl
     entity->y = y;
     entity->z = z;
     entity->size = 1.0f;
+    entity->angle = angle;
 }
-void draw_model(entity_t entity, int place_location, int size_location)
+void draw_model(entity_t entity, int place_location, int size_location, int rotation_location)
 {
     glBindVertexArray(entity.mesh); // and these points
 
     glUniform3f(place_location, entity.x, entity.y, entity.z); // cube 1 goes here
+    float transform[] = {
+        cosf(to_radians(entity.angle)), 0, -sinf(to_radians(entity.angle)), // tip of the red arrow
+        0, 1, 0,
+        sinf(to_radians(entity.angle)), 0, cosf(to_radians(entity.angle)) // tip of the green arrow
+    };
+    glUniformMatrix3fv(rotation_location, 1, GL_FALSE, transform);
+
     for (int p = 0; p < entity.model.part_count; p++)
     {
         glUniform1f(size_location, entity.size);

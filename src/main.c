@@ -126,7 +126,8 @@ int main(void)
     }
     // gget position of the program
     float camera_x = 0.0f;
-    float camera_y = 0.0f;
+    float camera_y = 10.0f;
+    float speed_y = 0.0f;
     float camera_z = 5.0f;
     int rotation_location_x = glGetUniformLocation(program, "rotation_x");
     int rotation_location_y = glGetUniformLocation(program, "rotation_y");
@@ -158,7 +159,7 @@ int main(void)
     bool debug_collision = false;
     while (!glfwWindowShouldClose(window))
     {
-
+        bool grounded = (camera_y <= 1.6f);
         double mouse_x = 0;
         double mouse_y = 0;
         glfwGetCursorPos(window, &mouse_x, &mouse_y);
@@ -225,9 +226,10 @@ int main(void)
         {
             glfwSetWindowShouldClose(window, 1);
         }
-        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS && grounded)
         {
-            camera_y += 0.02f;
+            speed_y = 0.1f;
+            camera_y += speed_y;
         }
         if (glfwGetKey(window, GLFW_KEY_BACKSPACE) == GLFW_PRESS)
         {
@@ -240,6 +242,18 @@ int main(void)
         if (is_blocked(entities, entity_count, old_x, camera_z))
         {
             camera_z = old_z;
+        }
+        if (is_blocked(entities, entity_count, camera_x, camera_z))
+        {
+            camera_x = old_x;
+            camera_z = old_z;
+        }
+        camera_y += speed_y;
+        speed_y = speed_y - 0.003f;
+        if (camera_y < 1.6f)
+        {
+            camera_y = 1.6f;
+            speed_y = 0.0f;
         }
         clamp(&camera_x, -19, 19);
         clamp(&camera_z, -19, 19);

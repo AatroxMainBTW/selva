@@ -84,7 +84,6 @@ void go_to(entity_t *entity, float player_x, float player_z)
     float dx = player_x - entity->x;
     float dz = player_z - entity->z;
     float distance = sqrtf(dx * dx + dz * dz);
-    // Annoying cuz how do i just say to entity to go towards the thing
     if (distance > 2.0f)
     {
         entity->x += dx / distance * 0.01f;

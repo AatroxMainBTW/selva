@@ -6,6 +6,8 @@
 #include "maths.h"
 #include "entity.h"
 
+float health = 100.0f;
+int bite_wait = 0;
 void init_entity(entity_t *entity, model_t model, int mesh, float x, float y, float z, float angle)
 {
     entity->mesh = mesh;
@@ -84,9 +86,22 @@ void go_to(entity_t *entity, float player_x, float player_z)
     float dx = player_x - entity->x;
     float dz = player_z - entity->z;
     float distance = sqrtf(dx * dx + dz * dz);
+    if (bite_wait > 0)
+    {
+        bite_wait -= 1;
+    }
+
     if (distance > 2.0f)
     {
         entity->x += dx / distance * 0.01f;
         entity->z += dz / distance * 0.01f;
+    }
+    else if (distance < 2.0f && bite_wait == 0)
+    {
+        health = health - 20;
+        clamp(&health, 0, 100);
+        printf("bite! health: %.1f\n", health);
+        printf("wait: %d\n", bite_wait);
+        bite_wait = 60;
     }
 }

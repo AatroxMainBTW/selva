@@ -78,3 +78,16 @@ void look_at(entity_t *entity, float player_x, float player_z)
     float dz = entity->z - player_z;
     entity->angle = to_degrees(atan2f(dx, dz));
 }
+
+void go_to(entity_t *entity, float player_x, float player_z)
+{
+    float dx = player_x - entity->x;
+    float dz = player_z - entity->z;
+    float distance = sqrtf(dx * dx + dz * dz);
+    // Annoying cuz how do i just say to entity to go towards the thing
+    if (distance > 2.0f)
+    {
+        entity->x += dx / distance * 0.01f;
+        entity->z += dz / distance * 0.01f;
+    }
+}

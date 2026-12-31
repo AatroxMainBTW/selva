@@ -179,23 +179,23 @@ int main(void)
 
         if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
         {
-            camera_x += cosf(to_radians(look_angle_x)) * 0.02f;
-            camera_z += sinf(to_radians(look_angle_x)) * 0.02f;
+            camera_x += cosf(to_radians(look_angle_x)) * 0.05f;
+            camera_z += sinf(to_radians(look_angle_x)) * 0.05f;
         }
         if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
         {
-            camera_x -= cosf(to_radians(look_angle_x)) * 0.02f;
-            camera_z -= sinf(to_radians(look_angle_x)) * 0.02f;
+            camera_x -= cosf(to_radians(look_angle_x)) * 0.05f;
+            camera_z -= sinf(to_radians(look_angle_x)) * 0.05f;
         }
         if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
         {
-            camera_x += sinf(to_radians(look_angle_x)) * 0.02f;
-            camera_z -= cosf(to_radians(look_angle_x)) * 0.02f;
+            camera_x += sinf(to_radians(look_angle_x)) * 0.05f;
+            camera_z -= cosf(to_radians(look_angle_x)) * 0.05f;
         }
         if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
         {
-            camera_x -= sinf(to_radians(look_angle_x)) * 0.02f;
-            camera_z += cosf(to_radians(look_angle_x)) * 0.02f;
+            camera_x -= sinf(to_radians(look_angle_x)) * 0.05f;
+            camera_z += cosf(to_radians(look_angle_x)) * 0.05f;
         }
 
         if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
@@ -274,7 +274,7 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
         look_at(&entities[0], camera_x, camera_z);
-
+        go_to(&entities[0], camera_x, camera_z);
         for (int i = 0; i < entity_count; i++)
         {
             draw_model(entities[i], place_location, size_location, rotation_location_x);

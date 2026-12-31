@@ -81,7 +81,7 @@ void look_at(entity_t *entity, float player_x, float player_z)
     entity->angle = to_degrees(atan2f(dx, dz));
 }
 
-void go_to(entity_t *entity, float player_x, float player_z)
+void go_to(entity_t *entity, float player_x, float player_z, float angle_from_player)
 {
     float dx = player_x - entity->x;
     float dz = player_z - entity->z;
@@ -103,5 +103,16 @@ void go_to(entity_t *entity, float player_x, float player_z)
         printf("bite! health: %.1f\n", health);
         printf("wait: %d\n", bite_wait);
         bite_wait = 60;
+        float side = dmg_taken_from_where(*entity, player_x, player_z, angle_from_player);
+        printf("hit from: %.0f\n", side);
     }
+}
+
+float dmg_taken_from_where(entity_t entity, float player_x, float player_z, float angle_from_player)
+{
+    float dx = entity.x - player_x;
+    float dz = entity.z - player_z;
+    //-dz because opengl count backwards
+    float angle = to_degrees(atan2f(dx, -dz));
+    return angle - angle_from_player;
 }

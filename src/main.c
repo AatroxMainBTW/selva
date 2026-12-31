@@ -274,7 +274,7 @@ int main(void)
         glUniformMatrix3fv(camera_rotation_y, 1, GL_FALSE, transform_camera_y);
         glUniformMatrix3fv(camera_rotation_x, 1, GL_FALSE, transform_camera_x);
         look_at(&entities[0], camera_x, camera_z);
-        go_to(&entities[0], camera_x, camera_z);
+        go_to(&entities[0], camera_x, camera_z, look_angle_x);
         for (int i = 0; i < entity_count; i++)
         {
             draw_model(entities[i], place_location, size_location, rotation_location_x);

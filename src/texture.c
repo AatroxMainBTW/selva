@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <GLFW/glfw3.h>
+#include "gl.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include "texture.h"

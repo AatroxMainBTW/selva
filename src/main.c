@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <math.h>
-#include <GLFW/glfw3.h>
+#include "gl.h"
 #include <stdbool.h>
 #include "maths.h"
 #include "shader.h"
@@ -85,6 +85,12 @@ int main(void)
     }
     // Where i want to draw is basically what glfwMakeContextCurrent is
     glfwMakeContextCurrent(window);
+    if (load_gl() == 0)
+    {
+        fprintf(stderr, "Something went wrong when loading the OpenGL functions\n");
+        return 1;
+    }
+    glfwSwapInterval(1); // wait for the screen, so the loop doesn't run too fast
     model_t raptor_model = load_model("../assets/models/turok/raptor/raptor_type1.obj", "../assets/models/turok/raptor/Textures");
     model_t sleg_model = load_model("../assets/models/turok/soldierBackpack/sleg_warrior.obj", "../assets/models/turok/soldierBackpack/Textures");
     model_t terrain_model = load_model("../assets/models/testGround.obj", "../assets/models/");

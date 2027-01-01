@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <GLFW/glfw3.h>
+#include "gl.h"
 #include "shader.h"
 
 static unsigned int compile_shader(GLenum type, const char *source)
